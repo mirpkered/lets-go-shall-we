@@ -172,6 +172,6 @@ Validation after the final millrace redesign:
 - Registry, stable-ID, graph/reachability, fresh-character actionability, reward, inventory, Knowledge/History, save/migration, selector, QA launch, responsive/mobile, Worker, and semantic-integrity checks: **passed in the full test suite**.
 - Current inventory: **907 Adventures** (832 ADVENTURE, 59 ENCOUNTER, 16 DEEP_EXPLORATION), **74 Gear definitions / 72 carryable**, and **33 stable Knowledge facts**.
 - Semantic ledger remains **405 findings: 395 repaired, 10 verified healthy/no longer reproducible, 0 open**; historical 861-Adventure audit scope is unchanged.
-- `git diff --check`: **passed** before release-note update; it will be rerun after the final documentation edit.
+- `git diff --check`: **passed after the final release-note edit and before commit**.
 
 Historical audit snapshots remain historical. Newly authored scenarios are not added to the 861-Adventure semantic-audit population.
