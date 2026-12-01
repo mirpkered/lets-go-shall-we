@@ -99,6 +99,10 @@ import { CONSTRUCTION_BUILDING_STRUCTURAL_WORK_BATCH } from './constructionBuild
 import { COURIER_MAIL_TELEGRAPH_GENRE_BATCH } from './courierMailTelegraphGenreBatch';
 import { WEEKLY_GREEN_PATH_ADVENTURES } from './weeklyGreenPathBatch';
 import { WEEKLY_NOVEMBER_ADVENTURES } from './weeklyNovemberBatch';
+import { WEEKLY_NOV08_ADVENTURES } from './weeklyNov08Batch';
+import { WEEKLY_NOV15_ADVENTURES } from './weeklyNov15Batch';
+import { WEEKLY_NOV22_ADVENTURES } from './weeklyNov22Batch';
+import { WEEKLY_NOV29_ADVENTURES } from './weeklyNov29Batch';
 
 export const SCENARIOS: Scenario[] = [
   BROKEN_BELL, LAST_STOP, AWW_RATS, WHATS_MINE, THE_LAST_ROOM, DEAD_MANS_HAND, BRIDGE_OUT, THE_LONG_WAY_HOME,
@@ -145,6 +149,10 @@ export const SCENARIOS: Scenario[] = [
   ...COURIER_MAIL_TELEGRAPH_GENRE_BATCH,
   ...WEEKLY_GREEN_PATH_ADVENTURES,
   ...WEEKLY_NOVEMBER_ADVENTURES,
+  ...WEEKLY_NOV08_ADVENTURES,
+  ...WEEKLY_NOV15_ADVENTURES,
+  ...WEEKLY_NOV22_ADVENTURES,
+  ...WEEKLY_NOV29_ADVENTURES,
 ];
 
 const BY_ID = new Map(SCENARIOS.map((scenario) => [scenario.id, scenario]));

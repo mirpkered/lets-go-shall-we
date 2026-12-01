@@ -31,7 +31,7 @@ A lexical screen of scenario source covered “remember,” “pause,” “cont
 - **Route-truth review:** the Traveler directly hears the carter's qualified report, but does not independently verify the road or ford. The saved sentence is explicitly attributed (“A carter said…”) and preserves the uncertainty (“might still be muddy”); it is one-off free-text memory, not a new stable Knowledge fact. The `rememberRoadSupper` choice therefore records deliberate retention of uncertain testimony rather than converting it to objective road truth. The other topic variants similarly gate their own account/memory. The listener can also leave the conversation without retaining it.
 - **Disposition:** **no semantic defect (Outcome B)**. No source or ledger change is warranted. The persistent-memory choice is a meaningful roleplay/retention option, not enough evidence of a false-exclusive or misleading action by itself. The original audit remains closed and unchanged.
 
-This pass does **not** claim an exhaustive, route-level review of the current library of 901 Adventures. A lexical screen generated leads, but only candidates documented here received focused review; no other candidate was promoted from a search hit alone.
+This pass does **not** claim an exhaustive, route-level review of the current library of 907 Adventures. A lexical screen generated leads, but only candidates documented here received focused review; no other candidate was promoted from a search hit alone.
 
 ### Additional focused coherence leads screened
 

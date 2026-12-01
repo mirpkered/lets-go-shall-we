@@ -1,5 +1,9 @@
 # Scenario Risk Audit
 
+## Current source snapshot (2026-12-01)
+
+Current effective counts are LOW 331, MODERATE 333, HIGH 203, and SEVERE 40 across 907 scenarios. The six November 8–29 additions are LOW. Historical risk snapshots below remain unchanged. See the [December 1 weekly backlog release record](WEEKLY-SCENARIO-BACKLOG-RELEASE-2026-12-01.md).
+
 ## Historical registry snapshot after Genre Batch 16 (2026-10-06)
 
 After Courier / Mail / Telegraph Genre Batch 16, the October 6 snapshot contained 859 scenarios. Effective risk counts were LOW 304, MODERATE 313, HIGH 202, and SEVERE 40. Selector formulas and risk weights were unchanged. Batch 16 added eight LOW, twelve MODERATE, and four HIGH stories. Its high-risk options warn about floodwater, an active rail line, a due quarry shift, or loose ravine stone; none creates authored death. The construction batch notes remain a dated snapshot in the continuity program document.

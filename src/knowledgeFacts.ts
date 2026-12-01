@@ -34,6 +34,7 @@ export const KNOWLEDGE_FACTS = {
   telegraphOfficeBellConvention: { id: 'telegraph-office-bell-convention', text: 'Office bells distinguish line status from waiting traffic only when sender and receiver share the posted convention.' },
   courierHorseChangeNotation: { id: 'courier-horse-change-notation', text: 'A current horse-change ledger can supersede an older route map when it records a staffed relay moved after an animal change.' },
   lateMessageMayRetainOtherValue: { id: 'late-message-may-retain-other-value', text: 'A late message may still contain information or terms worth the recipient seeing; lateness alone does not settle its value.' },
+  ironCompassBearing: { id: 'nearby-iron-can-deflect-a-compass', text: 'Nearby iron can deflect a compass; take a second bearing from clear ground before choosing a heading.' },
   senderCopyDoesNotProveReceipt: { id: 'sender-copy-does-not-prove-receipt', text: 'A sender’s copy proves what was prepared or sent, not that a receiving office acknowledged the words.' },
   courierRouteEndMark: { id: 'courier-route-end-mark', text: 'The last entry in an old route log marks where the record ends, not where the courier or message necessarily ended.' },
   signsOfRecopiedMessage: { id: 'signs-of-recopied-message', text: 'Changed paper fibers and a replaced address can show that a message was recopied, but not who changed it or why.' },

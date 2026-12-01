@@ -1,5 +1,7 @@
 # RC12 Verification Status
 
+> **Current status (2026-12-01): RC12 is CLOSED — 144/144 assignments across 124/124 Adventures reconciled; 142 repaired, 2 verified no longer reproducible, 0 open.** The dated 31-open assignment snapshot below records an earlier stage and is superseded by the I1/I2 closure recorded later in this document. See the [December 1 weekly backlog release record](WEEKLY-SCENARIO-BACKLOG-RELEASE-2026-12-01.md).
+
 ## Verification complete — Batch 5
 
 Current-source verification remains complete. Pass I1 implements a bounded subset of the verified queue; it does not reopen historical verification or alter the canonical matrix.

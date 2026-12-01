@@ -59,9 +59,9 @@ describe('weekly green-path Adventure batch', () => {
     expect(new Set(WEEKLY_GREEN_PATH_ADVENTURES.map(({ title }) => title)).size).toBe(20);
     expect(WEEKLY_GREEN_PATH_ADVENTURES.every(({ diversity }) => diversity?.availability?.season === 'ALL_YEAR')).toBe(true);
     expect(new Set(SCENARIOS.map(({ id }) => id)).size).toBe(SCENARIOS.length);
-    expect(SCENARIOS).toHaveLength(901);
+    expect(SCENARIOS).toHaveLength(907);
     expect(itemsOfClass('GEAR')).toHaveLength(74);
-    expect(Object.keys(KNOWLEDGE_FACTS)).toHaveLength(32);
+    expect(Object.keys(KNOWLEDGE_FACTS)).toHaveLength(33);
     expect(WEEKLY_GREEN_PATH_ADVENTURES.some(({ scenes }) => Object.values(scenes).some(({ choices }) => choices.some(({ effects }) => effects?.gainItems?.length || effects?.gainSupplies || effects?.knowledge?.length || effects?.knowledgeEntries?.length)))).toBe(false);
     const continuityStories = WEEKLY_GREEN_PATH_ADVENTURES.filter(({ scenes }) => Object.values(scenes).some(({ choices }) => choices.some(({ effects }) => Boolean(effects && (effects.money !== undefined || effects.loseMoney || effects.historyFlags?.length || effects.lore?.length || effects.knowledge?.length || effects.knowledgeEntries?.length || effects.gainContacts?.length || effects.gainFavors?.length || effects.gainItems?.length || effects.gainSupplies || effects.addItemUpgrades?.length || effects.repairItems?.length || effects.replaceItems?.length || effects.gainOwnedAssets?.length)))));
     expect(continuityStories).toHaveLength(14);
