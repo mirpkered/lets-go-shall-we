@@ -1,5 +1,9 @@
 # Scenario Depth & Substance Audit
 
+## Current source snapshot (2026-12-01)
+
+The current registry contains 907 scenarios: 832 ADVENTURE, 59 ENCOUNTER, and 16 DEEP_EXPLORATION. The six November 8–29 backlog additions are ADVENTURE depth. Historical 2026-10-05 and 2026-10-02 audit snapshots below remain unchanged. See the [December 1 weekly backlog release record](WEEKLY-SCENARIO-BACKLOG-RELEASE-2026-12-01.md).
+
 Internal snapshot for the library-wide retrofit pass. The QA Content Quality panel and registry tests provide route-level detail; this note records the review baseline and changes without treating lexical warnings as confirmed defects.
 
 ## Registry snapshot
