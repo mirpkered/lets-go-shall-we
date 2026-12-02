@@ -2,6 +2,8 @@
 
 This document describes the guarded source-to-Pages process. Scenario content and gameplay policy remain governed by the current Roadmap and design rules.
 
+The December 2, 2026 Phase 1B event and publication evidence, including the current blocked stage, is recorded in [the Phase 1B release record](PHASE-1B-RELEASE-RECORD-2026-12-02.md).
+
 ## Required validation
 
 `.github/workflows/validate.yml` runs for pull requests targeting `main` and every push to `main`; it has no path filters. The stable required status-check context is **`validate`**, from the `LGSW Validation` workflow. It installs the lockfile with Node 22, tests the release-manifest tools, validates the RC12 ledger, runs the full Vitest suite, runs TypeScript and the production Vite build, then creates and verifies a manifest for the exact checked-out commit. A successful push to `main` retains the production build artifact for 14 days. Pull-request and failing runs do not create a publishable production artifact.
