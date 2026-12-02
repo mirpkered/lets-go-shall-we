@@ -10,6 +10,14 @@ export function sha256(bytes) {
   return createHash('sha256').update(bytes).digest('hex');
 }
 
+export function isProductionSource({ currentBranch, sourceBranch, sourceRef, sourceEvent }) {
+  const branchName = sourceBranch || currentBranch;
+  return branchName === 'main'
+    && (!currentBranch || currentBranch === 'main')
+    && (!sourceRef || sourceRef === 'refs/heads/main')
+    && (!sourceEvent || sourceEvent === 'push');
+}
+
 function git(root, ...args) {
   return execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
 }
@@ -91,7 +99,12 @@ export async function createReleaseManifest({ directory, repoRoot, channel, runI
   const sourceCommit = git(root, 'rev-parse', 'HEAD');
   const sourceTree = git(root, 'rev-parse', 'HEAD^{tree}');
   if (expectedSourceSha && sourceCommit.toLowerCase() !== expectedSourceSha.toLowerCase()) throw new Error('Checked-out source does not match the expected GitHub source SHA.');
-  if (channel === 'production' && git(root, 'branch', '--show-current') !== 'main') throw new Error('Production manifest can only be built from main.');
+  if (channel === 'production' && !isProductionSource({
+    currentBranch: git(root, 'branch', '--show-current'),
+    sourceBranch: process.env.GITHUB_REF_NAME,
+    sourceRef: process.env.GITHUB_REF,
+    sourceEvent: process.env.GITHUB_EVENT_NAME,
+  })) throw new Error('Production manifest can only be built from a push to main.');
   if (channel === 'production' && git(root, 'status', '--porcelain')) throw new Error('Production manifest requires a clean source worktree.');
   if (!runId || !workflowName) throw new Error('A validation workflow name and run ID are required.');
 

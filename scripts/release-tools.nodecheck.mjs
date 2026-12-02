@@ -4,7 +4,7 @@ import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { RELEASE_BASE_PATH, RELEASE_MANIFEST_NAME, sha256, verifyReleaseDirectory } from './release-manifest.mjs';
+import { RELEASE_BASE_PATH, RELEASE_MANIFEST_NAME, isProductionSource, sha256, verifyReleaseDirectory } from './release-manifest.mjs';
 import { staleApplicationAssets } from './publish-release.mjs';
 
 const sourceSha = 'a'.repeat(40);
@@ -89,4 +89,30 @@ test('publisher only removes stale hashed application bundles', () => {
     'assets/index-old.js', 'assets/index-old.css', 'assets/logo.png', 'assets/vendor-old.js', 'favicon.ico',
   ], ['assets/index-current.js', 'assets/index-current.css']);
   assert.deepEqual(stale, ['assets/index-old.js', 'assets/index-old.css']);
+});
+
+test('accepts a detached CI checkout for a production push to main', () => {
+  assert.equal(isProductionSource({
+    currentBranch: '',
+    sourceBranch: 'main',
+    sourceRef: 'refs/heads/main',
+    sourceEvent: 'push',
+  }), true);
+});
+
+test('accepts a local main checkout and rejects non-main or non-push production sources', () => {
+  assert.equal(isProductionSource({ currentBranch: 'main' }), true);
+  assert.equal(isProductionSource({ currentBranch: 'feature/release' }), false);
+  assert.equal(isProductionSource({
+    currentBranch: '',
+    sourceBranch: 'main',
+    sourceRef: 'refs/pull/12/merge',
+    sourceEvent: 'pull_request',
+  }), false);
+  assert.equal(isProductionSource({
+    currentBranch: '',
+    sourceBranch: 'main',
+    sourceRef: 'refs/heads/main',
+    sourceEvent: 'workflow_dispatch',
+  }), false);
 });
