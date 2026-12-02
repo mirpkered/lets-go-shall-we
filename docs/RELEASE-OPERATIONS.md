@@ -12,6 +12,8 @@ The CI run summary records the source SHA, run ID, channel, outcome, test summar
 
 `main` requires pull requests and the strict `validate` status check from GitHub Actions. The rule applies to administrators, disallows force-pushes and branch deletion, and requires the branch to be current with `main`. Its required approval count is zero, so the PR and automated-check gate is mandatory without adding a separate human-approval bottleneck.
 
+Before merging, confirm that the PR itself shows a completed successful `validate` check for its exact current head SHA. A successful manual `workflow_dispatch` run on the same SHA is useful validation evidence, but it is not a substitute when the PR does not report the required check. If the PR check is missing, resolve the event/workflow association and keep the branch-protection rule in place.
+
 ## Publish a validated source revision
 
 1. Merge a pull request to `main` only after the required `validate` check passes for its exact head SHA.
