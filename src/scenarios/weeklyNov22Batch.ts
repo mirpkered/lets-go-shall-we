@@ -53,7 +53,7 @@ export const WEEKLY_NOV22_ADVENTURES: Scenario[] = [
       runnerSent: ending('runnerSent', 'A Notice on the Road', 'Tavia closes the gate, and the clerk carries a delay notice toward the five households. The order is unfinished until inspection. The seam’s source remains unknown, and no one says the wall has been repaired.'),
       closedAfterWatch: ending('closedAfterWatch', 'The Watch Ends at the Gate', 'The wheel stops after the short watch. The damp edge did not move during those five minutes, but Tavia holds the order for the millwright’s inspection before reopening. No one treats the brief observation as proof the wall is sound.'),
       heldLowUntilNoon: ending('heldLowUntilNoon', 'Reduced Flow until Noon', 'Tavia keeps the gate at its reduced setting and records that the damp edge did not change during the watch. The millwright will inspect at noon before the gate is raised. The order may progress slowly; the wall has not been certified or repaired.'),
-      deferred: ending('deferred', 'Tavia Keeps the Decision', 'You leave the decision with Tavia. She keeps the gate at reduced flow and calls the millwright for noon. The short watch has not proved the wall sound, and the flour order may be delayed if the gate closes.'),
+      deferred: ending('deferred', 'Tavia Keeps the Decision', 'You leave the decision with Tavia. She keeps the gate at reduced flow and calls the millwright for noon. The seam’s source remains unknown, and the flour order may be delayed if the gate closes.'),
     },
   },
 ];

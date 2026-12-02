@@ -91,6 +91,6 @@ describe('November 29 weekly backlog batch', () => {
     const arrived = act(returned, scenario, 'advice', 'takeSignedLane');
     expect(arrived.run?.sceneId).toBe('arrived');
     expect(scenario.scenes.arrived.text).toContain('signed lane');
-    expect(scenario.scenes.late.text).toContain('choose to wait or continue');
+    expect(scenario.scenes.late.text).toContain('bench and lantern');
   });
 });

@@ -104,7 +104,7 @@ export const WEEKLY_NOVEMBER_ADVENTURES: Scenario[] = [
       ]),
       alongside: e('alongside', 'Stopped before the Post', 'The barge is brought to the bank before the damaged post can take its weight. The tow waits for a sound line and a repair; the cargo remains aboard.'),
       reported: e('reported', 'A Warning Left at the Bend', 'The keeper receives the location of the cracked post, and the tow resumes along the clear bank line. Your warning records a hazard; it does not certify the post repaired.'),
-      continued: e('continued', 'A Clear Line for the Tow', 'The team uses the open bank line and the barge clears the bend. The bent post remains out of service for the canal keeper to inspect.'),
+      continued: e('continued', 'A Clear Line for the Tow', 'The team uses the open bank line and the barge clears the bend. The bent post remains unused for the canal keeper to inspect.'),
     },
   },
   {
@@ -219,14 +219,14 @@ export const WEEKLY_NOVEMBER_ADVENTURES: Scenario[] = [
       ]),
       tally: n('tally', 'Retain the Split Fir', 'Vale’s current retention note assigns the white mark to trees left standing along the coppice edge. The fir is not part of today’s cut; Vale can record the check and send the crew to listed red-marked stems.', [
         { id: 'recordRetention', label: 'Record the checked mark and reassign the crew', next: 'shifted', effects: { money: 2, historyFlags: ['recorded_split_fir_retention_mark_before_cut'] } },
-        { id: 'delayWork', label: 'Leave the lot unchanged until the forester returns', next: 'left' },
+        { id: 'delayWork', label: 'Pause the lot pending the forester’s next visit', next: 'left' },
       ]),
       setdown: n('setdown', 'The Saws Stay on the Ground', 'No one has cut the fir. The crew’s copy does not include a key for the white paint; Vale can compare the retention note now or return with the register later.', [
         { id: 'checkBeforeCut', label: 'Ask Vale to check the retention note before cutting', next: 'tally' },
         { id: 'endForNow', label: 'End the work until the register is brought back', next: 'left' },
       ]),
       shifted: e('shifted', 'A Mark Read before the Saw', 'Vale pays the two-coin field-record wage and reassigns the crew to listed stems. The split fir remains standing under its retention mark; no one treats nearby red marks as permission to cut it.'),
-      left: e('left', 'An Uncut Tree and a Waiting Crew', 'The saws stay down and the fir remains standing. The work waits for Vale’s current register, so the faded mark is not guessed at or turned into a route instruction.'),
+      left: e('left', 'An Uncut Tree and a Waiting Crew', 'The saws stay down and the fir remains standing. No further cutting is authorized by this pause, and the old white mark is not treated as permission to fell the tree.'),
     },
   },
   {
@@ -314,7 +314,7 @@ export const WEEKLY_NOVEMBER_ADVENTURES: Scenario[] = [
         { id: 'recordUpper', label: 'Open the full turn for the upper row and record tomorrow below', next: 'upperFlow', effects: { historyFlags: ['recorded_east_orchard_water_turns_for_both_rows'] } },
         { id: 'askBoth', label: 'Bring both growers to agree before water is released', next: 'split' },
       ]),
-      split: n('split', 'A Short Turn for Each', 'Both growers agree to a short first flow if Maud can close the gate between rows. She offers one coin for the gate work and written sequence; the water will reach neither row as deeply as a full turn.', [
+      split: n('split', 'A Short Turn for Each', 'Maud shows the book’s full turn for the upper row and tomorrow’s turn below. Both growers also agree to a shorter split if she closes the gate between rows. She offers one coin for split-turn gate work and the written sequence; neither row would receive a full turn.', [
         { id: 'splitFlow', label: 'Run the agreed short turns and mark the sequence', next: 'splitEnd', effects: { money: 1, historyFlags: ['recorded_east_orchard_water_turns_for_both_rows'] } },
         { id: 'keepFullTurn', label: 'Use the written full turn and schedule the lower row tomorrow', next: 'upperFlow', effects: { historyFlags: ['recorded_east_orchard_water_turns_for_both_rows'] } },
       ]),
@@ -385,7 +385,7 @@ export const WEEKLY_NOVEMBER_ADVENTURES: Scenario[] = [
         { id: 'stayUntilSettled', label: 'Stay for the next check and report the wind change', next: 'safe', effects: { historyFlags: ['watched_charcoal_mound_through_wind_shift'] } },
         { id: 'leaveWatch', label: 'Hand the watch back to Osric and depart', next: 'handoff' },
       ]),
-      safe: e('safe', 'A Clearing Kept Clear', 'The brush edge remains damp and the mound stays sealed through the next check. The wind has passed without a ground fire; the burners continue their ordinary cooling watch.'),
+      safe: e('safe', 'A Clearing Kept Clear', 'No ember crosses the clearing during the next check, and the mound stays sealed. The wind has passed without a ground fire; the burners continue their ordinary cooling watch.'),
       handoff: e('handoff', 'The Watch Returns to Its Crew', 'Osric and the second burner take over the cooling watch. No fire crossed the cleared path, and the mound remains sealed.'),
     },
   },
@@ -399,7 +399,7 @@ export const WEEKLY_NOVEMBER_ADVENTURES: Scenario[] = [
         { id: 'measureSlope', label: 'Use a carried sounding rod to check the runoff ditch', next: 'ditch', requirements: { usableGear: ['collapsibleSoundingRod'] }, unavailableText: 'No usable Collapsible Sounding Rod is carried.' },
       ]),
       channel: n('channel', 'A Leaf Plug at the Bend', 'A mat of leaves blocks the open feeder channel. Water reaches the bend and stops; the trough itself is intact, and the drinking barrel remains sealed.', [
-        { id: 'clearPlug', label: 'Clear the leaf plug from the bank without opening the box', next: 'flow' },
+        { id: 'clearPlug', label: 'Clear the leaf plug from the bank without opening the box', next: 'flow', effects: { setFlags: ['ridgeFeederCleared'] } },
         { id: 'carryBarrel', label: 'Keep the barrel sealed and carry it onward', next: 'depart' },
       ]),
       box: n('box', 'Water behind the Cover', 'The spring box is damp and cool. Its cover is fastened; opening it could introduce soil, and the sound alone does not show whether the feeder is blocked.', [
@@ -407,7 +407,7 @@ export const WEEKLY_NOVEMBER_ADVENTURES: Scenario[] = [
         { id: 'leaveBoxClosed', label: 'Leave the box closed and ration the sealed barrel', next: 'depart' },
       ]),
       ditch: n('ditch', 'A Shallow Side Run', 'The rod finds a shallow side run full of leaves. It can compare depth from the bank, but it cannot prove the spring’s supply or make the slope safe to enter.', [
-        { id: 'clearSideRun', label: 'Clear the shallow run from the firm bank', next: 'flow' },
+        { id: 'clearSideRun', label: 'Clear the shallow run from the firm bank', next: 'flow', effects: { setFlags: ['ridgeFeederCleared'] } },
         { id: 'stopSearch', label: 'Stop the search before the bank softens', next: 'depart' },
       ]),
       flow: n('flow', 'The Trough Fills Slowly', 'Water moves through the cleared feeder and begins to refill the trough. It is a small flow, not a promise of a full camp supply; the barrel remains sealed for drinking.', [
@@ -415,7 +415,9 @@ export const WEEKLY_NOVEMBER_ADVENTURES: Scenario[] = [
         { id: 'leaveWithBarrel', label: 'Leave the water barrel sealed and move on', next: 'depart' },
       ]),
       marked: e('marked', 'A Source Marked, a Barrel Kept', 'The feeder trickles into the trough, and the next camp hand will know where the leaves gathered. The drinking barrel stays sealed; the spring has not been measured for a full day.'),
-      depart: e('depart', 'Water Kept for the Road', 'The cook keeps the sealed barrel for drinking and the spring box closed. The dry trough remains unresolved for the next camp hand.'),
+      depart: { ...e('depart', 'Water Kept for the Road', 'The cook keeps the sealed barrel for drinking and the spring box closed. The next camp hand will still need to check the trough and measure any feeder flow.'), textVariants: [
+        { requirements: { flags: ['ridgeFeederCleared'] }, text: 'The trough is filling slowly through the cleared feeder as you depart. The cook keeps the sealed drinking barrel and the spring box closed; this trickle has not established a full camp supply.' },
+      ] },
     },
   },
   {
@@ -512,10 +514,11 @@ export const WEEKLY_NOVEMBER_ADVENTURES: Scenario[] = [
       ]),
       crossing: n('crossing', 'A Slow Crossing', 'The board holds the baskets during a slow walk, but the cracked slat still flexes. The cart reaches the far shoulder; the fishmonger must choose whether to stop at the market or return for a proper repair.', [
         { id: 'sellToday', label: 'Take the cart to the nearby market before the ice melts', next: 'market', effects: { money: 1, historyFlags: ['crossed_toll_with_supported_fish_cart_load'] } },
-        { id: 'repairFirst', label: 'Keep the load on the shoulder and repair the slat first', next: 'waited' },
+        { id: 'repairFirst', label: 'Keep the load on the shoulder and repair the slat first', next: 'heldAfterCrossing' },
       ]),
       market: e('market', 'Fish Delivered, Cart Still Needing Repair', 'The baskets reach the market before the ice melts. The fishmonger pays the agreed coin for the extra handling; the cracked slat remains a repair, not a completed fix.'),
       waited: e('waited', 'The Cart Held off the Road', 'The load stays on firm ground and the cart does not cross with the split slat unsupported. The market window may pass while another handler or a repair is arranged.'),
+      heldAfterCrossing: e('heldAfterCrossing', 'Across, but Not Yet at Market', 'The supported cart has reached the far shoulder. The fishmonger holds the load there for a proper slat repair; the market window may pass, and no delivery or handling payment is claimed.'),
     },
   },
   {
@@ -566,10 +569,11 @@ export const WEEKLY_NOVEMBER_ADVENTURES: Scenario[] = [
       ]),
       closedRace: n('closedRace', 'The Stones Fall Quiet', 'Sorn closes the feed and stops the wheel from its platform. He finds a loose bearing peg and takes the small amount of grain between the stones out by hand; the wheel needs the millwright before it runs again.', [
         { id: 'recordFinding', label: 'Record the loose peg and the delayed order', next: 'recorded', effects: { historyFlags: ['stopped_willow_bend_millwheel_for_loose_peg'] } },
-        { id: 'leaveToSorn', label: 'Leave Sorn to contact the millwright and customer', next: 'warning' },
+        { id: 'leaveToSorn', label: 'Leave Sorn to contact the millwright and customer', next: 'stoppedHandoff' },
       ]),
       recorded: e('recorded', 'A Batch Delayed, a Fault Named', 'Sorn receives the record of the loose peg and tells the customer the order will be late. The grain between the stones is sifted out; no one claims the bearing has been repaired.'),
       warning: e('warning', 'The Mill Keeps Its Own Decision', 'Sorn decides whether to stop the wheel or finish the measured batch, then handles the customer and calls the millwright if needed. The Traveler does not touch the guarded mechanism.'),
+      stoppedHandoff: e('stoppedHandoff', 'The Stopped Mill Left with Sorn', 'The wheel stays stopped and the grain between the stones has been removed. Sorn contacts the customer and millwright; leaving him in charge does not undo the shutdown or repair the loose bearing peg.'),
     },
   },
   {

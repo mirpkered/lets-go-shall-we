@@ -23774,6 +23774,17 @@
     "nextClusterIdAtClosure": "CRA-C0013",
     "findingIdBoundary": "CRA-F0001–CRA-F0361, including seven UNREGISTERED_SOURCE historical findings"
   },
+  "postAuditNewContentDeepDive": {
+    "date": "2026-12-02",
+    "population": 46,
+    "record": "docs/audits/deep-dive-2026-12-02/findings.json",
+    "findingIds": "CRA-F0413–CRA-F0429",
+    "findingCount": 17,
+    "historicalCorpusFindingCount": 405,
+    "combinedRegisteredLibraryFindingCount": 422,
+    "nextFindingId": "CRA-F0430",
+    "scopeNote": "Separate post-861 content coverage. Historical 861-Adventure classifications, original closure, and 405 historical-corpus findings remain unchanged. Consult the linked record for validation status."
+  },
   "postAuditHumanQa": {
     "provenance": "POST_AUDIT_HUMAN_QA",
     "discovery": "Fifty-one new semantic findings have been established after the original 354-finding audit had closed, during focused human-QA reconciliation and the finite MINOR CONCERN deep review. The historical audit remains complete and unchanged.",
@@ -23816,7 +23827,7 @@
         "reason": "The malformed terminal phrase was clarified; the only documented concern is resolved without changing route behavior."
       }
     ],
-    "nextFindingId": "CRA-F0413",
+    "nextFindingId": "CRA-F0430",
     "nextClusterId": "CRA-C0016",
     "findings": [
       {
