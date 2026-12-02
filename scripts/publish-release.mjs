@@ -51,6 +51,22 @@ export function staleApplicationAssets(previousPaths, nextPaths) {
   return previousPaths.filter(file => /^assets\/index-[\w-]+\.(?:js|css)$/.test(file) && !keep.has(file));
 }
 
+export function isCanonicalOrigin(value) {
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:'
+      && url.hostname === 'github.com'
+      && !url.port
+      && !url.username
+      && !url.password
+      && !url.search
+      && !url.hash
+      && ['/mirpkered/lets-go-shall-we', '/mirpkered/lets-go-shall-we.git'].includes(url.pathname);
+  } catch {
+    return false;
+  }
+}
+
 async function verifyLiveWithRetry({ expectedSourceSha, validationRunId, chrome }) {
   let lastError;
   for (let attempt = 0; attempt < 12; attempt++) {
@@ -72,7 +88,7 @@ async function publish(args) {
   const artifactDir = path.resolve(args['artifact-dir'] ?? 'dist');
   if (!/^[a-f0-9]{40}$/i.test(expectedSha ?? '') || !validationRunId) throw new Error('Provide --source-sha <full SHA> and --validation-run-id <successful LGSW Validation run>.');
   if (path.resolve(run('git', ['rev-parse', '--show-toplevel'])).toLowerCase() !== root.toLowerCase()) throw new Error('Run publication from the canonical repository root.');
-  if (run('git', ['remote', 'get-url', 'origin']) !== `https://github.com/${repository}.git`) throw new Error('Unexpected origin; refusing publication.');
+  if (!isCanonicalOrigin(run('git', ['remote', 'get-url', 'origin']))) throw new Error('Unexpected origin; refusing publication.');
   if (run('git', ['branch', '--show-current']) !== 'main') throw new Error('Publication requires the canonical main branch.');
   if (run('git', ['rev-parse', 'HEAD']) !== expectedSha) throw new Error('Checked-out main does not equal the requested release source SHA.');
   if (run('git', ['status', '--porcelain'])) throw new Error('Publication requires a clean source worktree.');

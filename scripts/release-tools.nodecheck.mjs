@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { RELEASE_BASE_PATH, RELEASE_MANIFEST_NAME, isProductionSource, sha256, verifyReleaseDirectory } from './release-manifest.mjs';
-import { staleApplicationAssets } from './publish-release.mjs';
+import { isCanonicalOrigin, staleApplicationAssets } from './publish-release.mjs';
 
 const sourceSha = 'a'.repeat(40);
 const sourceTree = 'b'.repeat(40);
@@ -89,6 +89,17 @@ test('publisher only removes stale hashed application bundles', () => {
     'assets/index-old.js', 'assets/index-old.css', 'assets/logo.png', 'assets/vendor-old.js', 'favicon.ico',
   ], ['assets/index-current.js', 'assets/index-current.css']);
   assert.deepEqual(stale, ['assets/index-old.js', 'assets/index-old.css']);
+});
+
+test('publisher accepts only the canonical GitHub origin in local and Actions checkout forms', () => {
+  assert.equal(isCanonicalOrigin('https://github.com/mirpkered/lets-go-shall-we.git'), true);
+  assert.equal(isCanonicalOrigin('https://github.com/mirpkered/lets-go-shall-we'), true);
+  assert.equal(isCanonicalOrigin('http://github.com/mirpkered/lets-go-shall-we'), false);
+  assert.equal(isCanonicalOrigin('https://github.com.evil/mirpkered/lets-go-shall-we'), false);
+  assert.equal(isCanonicalOrigin('https://github.com/mirpkered/lets-go-shall-we-fork.git'), false);
+  assert.equal(isCanonicalOrigin('https://user@github.com/mirpkered/lets-go-shall-we.git'), false);
+  assert.equal(isCanonicalOrigin('https://github.com/mirpkered/lets-go-shall-we.git?redirect=other'), false);
+  assert.equal(isCanonicalOrigin('not a URL'), false);
 });
 
 test('accepts a detached CI checkout for a production push to main', () => {

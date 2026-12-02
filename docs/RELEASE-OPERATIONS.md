@@ -23,6 +23,8 @@ Before merging, confirm that the PR itself shows a completed successful `validat
 5. It creates an isolated temporary worktree at current `origin/gh-pages`, stages the generated artifact and only obsolete hashed application JS/CSS assets, then rechecks both remote branches immediately before a normal push. It never force-pushes.
 6. The existing GitHub Pages build-and-deployment process must succeed for the publication commit. Chromium then checks production and `?qa=1`, verifies manifest and asset bytes, confirms the application rendered, confirms QA mode and source identity, and checks the QA picker count.
 
+The origin guard accepts exactly `https://github.com/mirpkered/lets-go-shall-we` and the same URL with a `.git` suffix. GitHub Actions checkout uses the suffix-free canonical URL; local clones commonly use `.git`. Both forms identify the same repository. Other protocols, hosts, paths, credentials, queries, and fragments are rejected.
+
 The publisher is idempotent: an identical manifest is accepted only when its Pages run and live verification are already successful. A failed verification is not reported as a successful release. Diagnose Actions and live state before retrying.
 
 ## Failure behavior
