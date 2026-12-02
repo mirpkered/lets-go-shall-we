@@ -104,6 +104,12 @@ test('accepts a local main checkout and rejects non-main or non-push production 
   assert.equal(isProductionSource({ currentBranch: 'main' }), true);
   assert.equal(isProductionSource({ currentBranch: 'feature/release' }), false);
   assert.equal(isProductionSource({
+    currentBranch: 'feature/release',
+    sourceBranch: 'main',
+    sourceRef: 'refs/heads/main',
+    sourceEvent: 'push',
+  }), false);
+  assert.equal(isProductionSource({
     currentBranch: '',
     sourceBranch: 'main',
     sourceRef: 'refs/pull/12/merge',
