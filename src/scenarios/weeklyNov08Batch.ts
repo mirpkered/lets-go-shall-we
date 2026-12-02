@@ -83,9 +83,10 @@ export const WEEKLY_NOV08_ADVENTURES: Scenario[] = [
       ]),
       vote: scene('vote', 'A Question People Can Answer', 'The chair restates both locations and asks each of the eleven members present to raise a hand for one. Six choose the lane entrance and five prefer the inn wall. The clerk records both sides; the applause is no longer being used as a substitute for anyone’s choice.', [
         { id: 'recordVote', label: 'Record the counted result and the minority view', next: 'recordedVote', effects: { historyFlags: ['recorded_counted_noticeboard_site_vote'] } },
-        { id: 'declineRecord', label: 'Decline to certify the count you did not make', next: 'open' },
+        { id: 'declineRecord', label: 'Decline to certify the count you did not make', next: 'uncertifiedVote' },
       ]),
       recordedVote: ending('recordedVote', 'A Decision with Its Limits', 'The minutes record the counted choice and note that several members preferred the other site. The association has a real decision to follow, while the minority’s view remains visible.'),
+      uncertifiedVote: ending('uncertifiedVote', 'The Count Remains the Chair’s', 'You decline to certify a count made by the chair. The clerk keeps the six-to-five result already recorded and asks the chair to verify it; your refusal does not turn the counted vote back into an open proposal.'),
       open: ending('open', 'An Open Proposal', 'The clerk records that the proposal remains open and invites written comments before the next meeting. Nobody is described as having consented merely because they applauded.'),
       left: ending('left', 'The Meeting Continues', 'You leave before the chair calls a vote. The clerk has not recorded a decision, and the noticeboard stays where it is for now.'),
     },

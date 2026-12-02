@@ -1,9 +1,13 @@
 # Current-Library Semantic Audit
 
+## December 2, 2026 comprehensive follow-up
+
+The historical **861-Adventure population remains closed**. The separate [comprehensive deep dive](COMPREHENSIVE-PROJECT-DEEP-DIVE-2026-12-02.md) reviews all 46 later Adventures and records **17 new route-truth / information / reward-disclosure findings, CRA-F0413–CRA-F0429**, in [the new-content findings ledger](audits/deep-dive-2026-12-02/findings.json). These do not change the old 804 HEALTHY / 57 MINOR CONCERN classification population. The 405 previously closed findings remain 395 repaired / 10 healthy or no longer reproducible; combined with the 17 new repairs, registered-library finding totals are **422 total / 412 repaired / 10 healthy or no longer reproducible / 0 open after validation**. The linked ledger records validation status. Next available finding ID: **CRA-F0430**. No new cluster or broad historical repair program is opened.
+
 Status: **COMPLETE — 861/861 ADVENTURES IN THE HISTORICAL AUDIT SCOPE REVIEWED**
 Source snapshot: `cba101f0feba09c67543f942331ca38f765ebe14`
 Registry order source: `src/scenarios/index.ts`; registry snapshot SHA: `5676b85c4c4d4c84d18e7558f1968870961686bb`.
-Audit scope at closure: 861 Adventures; 861 reviewed; 0 remain. The current registered library contains 907 Adventures; the 20 stories added in each of the October 21 and November 2 weekly batches and the six November 8–29 backlog additions are outside this historical semantic-audit scope. At the original audit closure, the next IDs were `CRA-F0362` and `CRA-C0013`; current post-audit next IDs are `CRA-F0413` and `CRA-C0016`.
+Audit scope at closure: 861 Adventures; 861 reviewed; 0 remain. The current registered library contains 907 Adventures; the 20 stories added in each of the October 21 and November 2 weekly batches and the six November 8–29 backlog additions are outside this historical semantic-audit scope. At the original audit closure, the next IDs were `CRA-F0362` and `CRA-C0013`; current post-audit next IDs are `CRA-F0430` and `CRA-C0016`.
 
 ### Current checkpoint — finite MINOR CONCERN deep review
 
