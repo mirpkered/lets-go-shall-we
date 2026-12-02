@@ -1,0 +1,50 @@
+{
+  "schema": "lgsw.release-manifest.v1",
+  "channel": "production",
+  "source": {
+    "commit": "f7af9fc316352bfecaa9e24cca5a6d9abcc7b9ff",
+    "tree": "e50727506de1b979179098e48922e7498f8871d6",
+    "dirty": false
+  },
+  "registryCount": 907,
+  "basePath": "/lets-go-shall-we/",
+  "toolchain": {
+    "node": "v22.23.5",
+    "npm": "10.9.9",
+    "vite": "6.4.3"
+  },
+  "configuration": {
+    "viteConfigSha256": "514ff8a84f46827fa17695803ac9a84adc3d962a98495d3797edb6158d1a176b"
+  },
+  "validation": {
+    "workflowName": "LGSW Validation",
+    "runId": "46957620134",
+    "sourceSha": "f7af9fc316352bfecaa9e24cca5a6d9abcc7b9ff",
+    "status": "passed"
+  },
+  "html": {
+    "path": "index.html",
+    "sizeBytes": 1294,
+    "sha256": "98606108a20f4ca8a309db327b3ee567d952bebd16839b53e442b6f679eb480a"
+  },
+  "assets": [
+    {
+      "kind": "javascript",
+      "path": "assets/index-p07dT8_l.js",
+      "sizeBytes": 4226308,
+      "sha256": "f7987845f85c6a0c289045bb8a08befd09c772a835634b6cf6e80a873b814e78"
+    },
+    {
+      "kind": "stylesheet",
+      "path": "assets/index-D5NriGc1.css",
+      "sizeBytes": 34264,
+      "sha256": "1fc5610886467b3f4f888ee4dc6068acd163a7f2dd0c12ffc3fa59d535bd6a7d"
+    },
+    {
+      "kind": "build-identity",
+      "path": "lgsw-build-identity.json",
+      "sizeBytes": 225,
+      "sha256": "5da94afed808f7b44a67f4457fd583386a5c776b959120eb9b6e8bfe31e82eaa"
+    }
+  ]
+}
