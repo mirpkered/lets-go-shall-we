@@ -4,13 +4,17 @@ This document describes the guarded source-to-Pages process. Scenario content an
 
 ## Required validation
 
-`.github/workflows/validate.yml` runs for pull requests targeting `main` and every push to `main`; it has no path filters. The stable required check is **LGSW Validation / validate**. It installs the lockfile with Node 22, tests the release-manifest tools, validates the RC12 ledger, runs the full Vitest suite, runs TypeScript and the production Vite build, then creates and verifies a manifest for the exact checked-out commit. A successful push to `main` retains the production build artifact for 14 days. Pull-request and failing runs do not create a publishable production artifact.
+`.github/workflows/validate.yml` runs for pull requests targeting `main` and every push to `main`; it has no path filters. The stable required status-check context is **`validate`**, from the `LGSW Validation` workflow. It installs the lockfile with Node 22, tests the release-manifest tools, validates the RC12 ledger, runs the full Vitest suite, runs TypeScript and the production Vite build, then creates and verifies a manifest for the exact checked-out commit. A successful push to `main` retains the production build artifact for 14 days. Pull-request and failing runs do not create a publishable production artifact.
 
 The CI run summary records the source SHA, run ID, channel, outcome, test summary, and registry count. The count is read from the compiled registry; it is not a fixed release target. Registry tests validate unique stable IDs and scenario-specific invariants without requiring the library to remain at one size.
 
-## Publish an approved source revision
+## Main branch protection
 
-1. Merge a reviewed pull request to `main` only after **LGSW Validation / validate** passes for its exact head SHA.
+`main` requires pull requests and the strict `validate` status check from GitHub Actions. The rule applies to administrators, disallows force-pushes and branch deletion, and requires the branch to be current with `main`. Its required approval count is zero, so the PR and automated-check gate is mandatory without adding a separate human-approval bottleneck.
+
+## Publish a validated source revision
+
+1. Merge a pull request to `main` only after the required `validate` check passes for its exact head SHA.
 2. Wait for the `LGSW Validation` push run on the resulting `main` SHA to succeed. Record its run ID from Actions.
 3. Start **LGSW Publish Verified Release** on `main`, supplying that successful run ID.
 4. The publisher downloads only that run’s artifact. It independently verifies the run name, event, branch, result, source SHA, current clean local `main`, fresh `origin/main`, production channel, source tree, registry count, and SHA-256 hashes of HTML, JavaScript, CSS, and build identity.
