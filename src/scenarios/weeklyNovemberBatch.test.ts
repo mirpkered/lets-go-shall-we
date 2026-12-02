@@ -60,7 +60,6 @@ describe('weekly November Adventure batch', () => {
     expect(new Set(WEEKLY_NOVEMBER_ADVENTURES.map(({ title }) => title)).size).toBe(20);
     expect(WEEKLY_NOVEMBER_ADVENTURES.every(({ diversity }) => diversity?.availability?.season === 'ALL_YEAR')).toBe(true);
     expect(new Set(SCENARIOS.map(({ id }) => id)).size).toBe(SCENARIOS.length);
-    expect(SCENARIOS).toHaveLength(907);
     expect(itemsOfClass('GEAR')).toHaveLength(74);
     expect(Object.keys(KNOWLEDGE_FACTS)).toHaveLength(33);
     expect(WEEKLY_NOVEMBER_ADVENTURES.some(({ scenes }) => Object.values(scenes).some(({ choices }) => choices.some(({ effects }) => effects?.gainItems?.length || effects?.gainSupplies || effects?.knowledge?.length || effects?.knowledgeEntries?.length)))).toBe(false);

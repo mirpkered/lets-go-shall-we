@@ -15,7 +15,6 @@ function possibleEffects(scenario: Scenario): Effects[] {
 describe('authored reward variety audit', () => {
   it('keeps persistent item, supply, money, and narrative rewards visible across the current registry', () => {
     const report = {
-      registered: SCENARIOS.length,
       gear: 0, relic: 0, supplies: 0, money: 0, knowledge: 0, lore: 0, history: 0, assets: 0, upgradesOrRepairs: 0,
       noTangibleReward: 0, itemByPrimaryCategory: {} as Record<string, number>,
     };
@@ -43,7 +42,6 @@ describe('authored reward variety audit', () => {
         report.itemByPrimaryCategory[category] = (report.itemByPrimaryCategory[category] ?? 0) + 1;
       }
     }
-    expect(report.registered).toBe(907);
     expect(report.gear).toBeGreaterThan(0);
     expect(report.relic).toBeGreaterThan(0);
     expect(report.supplies).toBeGreaterThan(0);

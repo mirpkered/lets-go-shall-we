@@ -1,0 +1,92 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import test from 'node:test';
+import { RELEASE_BASE_PATH, RELEASE_MANIFEST_NAME, sha256, verifyReleaseDirectory } from './release-manifest.mjs';
+import { staleApplicationAssets } from './publish-release.mjs';
+
+const sourceSha = 'a'.repeat(40);
+const sourceTree = 'b'.repeat(40);
+
+async function fixture(t) {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'lgsw-release-fixture-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  await mkdir(path.join(root, 'assets'));
+  const js = Buffer.from(`const sourceSha="${sourceSha}";const sourceTree="${sourceTree}";`);
+  const css = Buffer.from('body{color:#fff}');
+  const identity = Buffer.from(`${JSON.stringify({ channel: 'production', sourceSha, sourceTree, dirty: false, registryCount: 23, workflowRunId: 'run-123' }, null, 2)}\n`);
+  const html = Buffer.from(`<html><head><meta name="lgsw-release-manifest" content="${RELEASE_BASE_PATH}${RELEASE_MANIFEST_NAME}"><script type="module" src="${RELEASE_BASE_PATH}assets/index-fixture.js"></script><link rel="stylesheet" href="${RELEASE_BASE_PATH}assets/index-fixture.css"></head><body><div id="app"></div></body></html>`);
+  await writeFile(path.join(root, 'index.html'), html);
+  await writeFile(path.join(root, 'assets/index-fixture.js'), js);
+  await writeFile(path.join(root, 'assets/index-fixture.css'), css);
+  await writeFile(path.join(root, 'lgsw-build-identity.json'), identity);
+  const assets = [
+    { kind: 'javascript', path: 'assets/index-fixture.js', bytes: js },
+    { kind: 'stylesheet', path: 'assets/index-fixture.css', bytes: css },
+    { kind: 'build-identity', path: 'lgsw-build-identity.json', bytes: identity },
+  ].map(({ kind, path: assetPath, bytes }) => ({ kind, path: assetPath, sizeBytes: bytes.length, sha256: sha256(bytes) }));
+  const manifest = {
+    schema: 'lgsw.release-manifest.v1', channel: 'production', source: { commit: sourceSha, tree: sourceTree, dirty: false },
+    registryCount: 23, basePath: RELEASE_BASE_PATH,
+    validation: { workflowName: 'LGSW Validation', runId: 'run-123', sourceSha, status: 'passed' },
+    html: { path: 'index.html', sizeBytes: html.length, sha256: sha256(html) }, assets,
+  };
+  await writeFile(path.join(root, RELEASE_MANIFEST_NAME), `${JSON.stringify(manifest, null, 2)}\n`);
+  return { root, manifest };
+}
+
+test('accepts a complete manifest when the registry count is dynamic', async t => {
+  const { root } = await fixture(t);
+  const manifest = await verifyReleaseDirectory(root, { expectedSourceSha: sourceSha });
+  assert.equal(manifest.registryCount, 23);
+});
+
+test('rejects a missing or malformed manifest', async t => {
+  const { root } = await fixture(t);
+  await rm(path.join(root, RELEASE_MANIFEST_NAME));
+  await assert.rejects(verifyReleaseDirectory(root), /missing or malformed/);
+});
+
+test('rejects an altered JavaScript asset and incorrect source metadata', async t => {
+  const { root, manifest } = await fixture(t);
+  await writeFile(path.join(root, 'assets/index-fixture.js'), 'changed bytes');
+  await assert.rejects(verifyReleaseDirectory(root), /SHA-256 mismatch/);
+  await writeFile(path.join(root, 'assets/index-fixture.js'), `const sourceSha="${sourceSha}";const sourceTree="${sourceTree}";`);
+  manifest.source.commit = 'c'.repeat(40);
+  manifest.validation.sourceSha = manifest.source.commit;
+  await writeFile(path.join(root, RELEASE_MANIFEST_NAME), JSON.stringify(manifest));
+  await assert.rejects(verifyReleaseDirectory(root), /does not contain the manifest source identity/);
+});
+
+test('rejects missing references, unsafe paths, and mismatched expected source', async t => {
+  const { root, manifest } = await fixture(t);
+  await assert.rejects(verifyReleaseDirectory(root, { expectedSourceSha: 'f'.repeat(40) }), /does not match/);
+  manifest.assets[0].path = '../outside.js';
+  await writeFile(path.join(root, RELEASE_MANIFEST_NAME), JSON.stringify(manifest));
+  await assert.rejects(verifyReleaseDirectory(root), /escapes output directory/);
+});
+
+test('rejects a build identity that disagrees with the manifest', async t => {
+  const { root } = await fixture(t);
+  const identityPath = path.join(root, 'lgsw-build-identity.json');
+  const identity = JSON.parse(await readFile(identityPath, 'utf8'));
+  identity.registryCount = 24;
+  const bytes = Buffer.from(`${JSON.stringify(identity)}\n`);
+  await writeFile(identityPath, bytes);
+  const manifestPath = path.join(root, RELEASE_MANIFEST_NAME);
+  const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
+  const artifact = manifest.assets.find(item => item.kind === 'build-identity');
+  artifact.sizeBytes = bytes.length;
+  artifact.sha256 = createHash('sha256').update(bytes).digest('hex');
+  await writeFile(manifestPath, JSON.stringify(manifest));
+  await assert.rejects(verifyReleaseDirectory(root), /identity artifact disagrees/);
+});
+
+test('publisher only removes stale hashed application bundles', () => {
+  const stale = staleApplicationAssets([
+    'assets/index-old.js', 'assets/index-old.css', 'assets/logo.png', 'assets/vendor-old.js', 'favicon.ico',
+  ], ['assets/index-current.js', 'assets/index-current.css']);
+  assert.deepEqual(stale, ['assets/index-old.js', 'assets/index-old.css']);
+});

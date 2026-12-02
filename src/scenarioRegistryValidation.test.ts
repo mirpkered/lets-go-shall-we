@@ -8,7 +8,8 @@ describe('scenario registry release validation', () => {
     const report = validateScenarioRegistry(SCENARIOS);
     expect(report.errors, report.errors.join('\n')).toEqual([]);
     expect(report.warnings, report.warnings.join('\n')).toEqual([]);
-    expect(SCENARIOS).toHaveLength(907);
+    expect(SCENARIOS.length).toBeGreaterThan(0);
+    expect(new Set(SCENARIOS.map(({ id }) => id)).size).toBe(SCENARIOS.length);
   });
 
   it('catches broken targets, duplicate choice IDs, and unknown item references', () => {
@@ -33,6 +34,8 @@ describe('scenario registry release validation', () => {
     expect(report.errors.join('\n')).toContain('targets missing scene __missing');
     expect(report.errors.join('\n')).toContain('duplicate choice ID broken');
     expect(report.errors.join('\n')).toContain('unknown item ID “__missing_item”');
+    const duplicateReport = validateScenarioRegistry([source, { ...source }]);
+    expect(duplicateReport.errors.join('\n')).toContain('Duplicate scenario ID: ' + source.id);
   });
 
   it('handles a 1,000-entry synthetic registry without runtime-specific registration work', () => {
