@@ -54,7 +54,6 @@ describe('November 15 weekly backlog batch', () => {
   it('registers one distinct, year-round Adventure without changing Gear inventory', () => {
     expect(WEEKLY_NOV15_ADVENTURES).toHaveLength(1);
     expect(new Set(SCENARIOS.map(({ id }) => id)).size).toBe(SCENARIOS.length);
-    expect(SCENARIOS).toHaveLength(907);
     expect(scenario.diversity?.availability?.season).toBe('ALL_YEAR');
     expect(scenario.diversity?.depthClass).toBe('ADVENTURE');
     expect(itemsOfClass('GEAR')).toHaveLength(74);

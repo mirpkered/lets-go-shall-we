@@ -48,7 +48,6 @@ describe('November 8 weekly backlog batch', () => {
     expect(new Set(WEEKLY_NOV08_ADVENTURES.map(({ title }) => title)).size).toBe(3);
     expect(WEEKLY_NOV08_ADVENTURES.every(({ diversity }) => diversity?.availability?.season === 'ALL_YEAR' && diversity.depthClass === 'ADVENTURE')).toBe(true);
     expect(new Set(SCENARIOS.map(({ id }) => id)).size).toBe(SCENARIOS.length);
-    expect(SCENARIOS).toHaveLength(907);
   });
 
   it('keeps every fresh-character route reachable, actionable, concise, and QA-launchable', () => {

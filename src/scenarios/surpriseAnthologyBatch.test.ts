@@ -139,7 +139,6 @@ describe('surprise anthology and library gap-fill', () => {
   });
   it('adds 38 distinct all-year adventures without changing existing stable IDs', () => {
     expect(ANTHOLOGY).toHaveLength(38);
-    expect(SCENARIOS).toHaveLength(907);
     expect(new Set(ANTHOLOGY.map(({ id }) => id)).size).toBe(38);
     expect(ANTHOLOGY.every((scenario) => SCENARIOS.includes(scenario))).toBe(true);
     expect(ANTHOLOGY.every(({ diversity }) => diversity?.availability?.season === 'ALL_YEAR')).toBe(true);

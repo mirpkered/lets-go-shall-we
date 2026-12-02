@@ -233,6 +233,7 @@ h1,h2 { font-family:'IM Fell English', Georgia, serif; font-weight:400; }
 .qa-panel { width:100%; min-width:0; margin-top:1.25rem; border:1px dashed #6d5632; background:#11100d; color:#d9cfbd; }
 .qa-panel summary { min-height:3.2rem; padding:.9rem 1rem; color:#d7b46d; font-weight:700; letter-spacing:.08em; cursor:pointer; }
 .qa-body { min-width:0; padding:0 1rem 1rem; }
+.qa-body [data-qa-build-identity] code { overflow-wrap:anywhere; }
 .qa-launches,.qa-actions { display:grid; gap:.55rem; padding:.5rem 0; }
 .qa-launches button,.qa-actions button { min-height:3rem; width:100%; padding:.65rem .8rem; border:1px solid #51442f; background:#201c15; color:#e4d8c1; text-align:left; white-space:normal; cursor:pointer; }
 .qa-actions label { display:grid; gap:.35rem; color:#aaa08e; font-size:.8rem; }

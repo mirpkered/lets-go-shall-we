@@ -1,0 +1,59 @@
+name: LGSW Publish Verified Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      validation_run_id:
+        description: Successful LGSW Validation run ID for a main push
+        type: string
+        required: true
+
+concurrency:
+  group: lgsw-publish-production
+  cancel-in-progress: false
+
+permissions:
+  actions: read
+  contents: write
+  pages: write
+
+jobs:
+  publish:
+    name: publish exact validated main build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out current main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Set up Chromium for deployed rendering checks
+        id: chrome
+        uses: browser-actions/setup-chrome@v1
+
+      - name: Resolve and download exact validation artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VALIDATION_RUN_ID: ${{ inputs.validation_run_id }}
+        shell: bash
+        run: |
+          run_json=$(gh api "repos/mirpkered/lets-go-shall-we/actions/runs/$VALIDATION_RUN_ID")
+          echo "$run_json" | jq -e '.name == "LGSW Validation" and .event == "push" and .head_branch == "main" and .status == "completed" and .conclusion == "success"' >/dev/null
+          source_sha=$(echo "$run_json" | jq -r '.head_sha')
+          echo "LGSW_SOURCE_SHA=$source_sha" >> "$GITHUB_ENV"
+          gh run download "$VALIDATION_RUN_ID" --repo mirpkered/lets-go-shall-we --name lgsw-release-dist --dir dist
+
+      - name: Verify, publish and check live production
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHROME_BIN: ${{ steps.chrome.outputs.chrome-path }}
+          VALIDATION_RUN_ID: ${{ inputs.validation_run_id }}
+        run: npm run release:publish -- --artifact-dir dist --source-sha "$LGSW_SOURCE_SHA" --validation-run-id "$VALIDATION_RUN_ID" --chrome "$CHROME_BIN"
