@@ -54,6 +54,23 @@ Before authoring, search current main history, weekly batch documentation, remot
 
 The writer must obtain a durable atomic exclusion claim before planning or authoring. It must record cycle, execution owner, acquisition time, and expiry/recovery policy. A second invocation must fail closed. A stale claim may be recovered only after reconciling the corresponding branch, PR, runs, artifact, and deployment. Never clear a claim whose owner or current work cannot be established. If the supported scheduler or repository API cannot provide a tested atomic claim, stop before authoring. Workflow-level concurrency only serializes that workflow and does not lock an independent agent.
 
+The repository-side claim implementation is `scripts/weekly-automation-state.mjs`; its focused tests run with `npm run test:weekly-automation`. The command reads the canonical HTTPS origin, fetches current `main` and the cycle-state ref, and writes one append-only state record to `codex/weekly-automation-state` using ordinary fast-forward pushes. The Git server's atomic ref update is the compare-and-set: if two invocations prepare from the same state, only one push can succeed. A failed push is a lock race or Git failure; refetch and inspect, and do not force-push or retry the stale candidate. State transitions do not create commits on `main`.
+
+From a fresh checkout of the canonical repository, use:
+
+```text
+node scripts/weekly-automation-state.mjs cycle-id --date YYYY-MM-DD
+node scripts/weekly-automation-state.mjs inspect
+node scripts/weekly-automation-state.mjs claim --scheduled-date YYYY-MM-DD --execution-id EXECUTION_ID --environment ENVIRONMENT
+node scripts/weekly-automation-state.mjs verify-claim --claim-id CLAIM_ID
+node scripts/weekly-automation-state.mjs advance --claim-id CLAIM_ID --stage STAGE --record-file run-record.json
+node scripts/weekly-automation-state.mjs release --claim-id CLAIM_ID --outcome BLOCKED|NO_CHANGE_REQUIRED|COMPLETE --record-file run-record.json
+```
+
+Use the same intended Sunday date on delayed or resumed runs. `claim` captures the freshly fetched main SHA and returns a generated claim ID; retain it only in the run's protected execution context and durable state record. Keep run-record JSON outside the repository and never place credentials in it. For an active claim, recovery requires `claim --scheduled-date YYYY-MM-DD --execution-id NEW_ID --environment ENVIRONMENT --recovery-claim-id PRIOR_ID --previous-run-inactive true --recovery-evidence "specific verified termination and reconciliation evidence"`. `advance` allows one lifecycle step at a time. `COMPLETE` is accepted only after `LIVE_VERIFIED`; `NO_CHANGE_REQUIRED` is accepted only before planning. `BLOCKED` releases the owner lock but leaves the cycle unfinished, so another cycle remains blocked until this cycle resumes or is reconciled. A `COMPLETE` or `NO_CHANGE_REQUIRED` cycle returns a safe no-op on duplicate invocation.
+
+The active claim has no automatic time-based expiry. This is deliberate: an agent that is slow or suspended must not lose ownership to a concurrent writer. Recover an active claim only after independently confirming the recorded execution has terminated and reconciling its branch, PR, checks, artifact, publisher, Pages deployment, and live manifest. Supply the prior claim ID, `--previous-run-inactive true`, and specific `--recovery-evidence` to `claim`; the code rotates the claim ID and records that evidence. Never treat elapsed time alone as proof that a lock is stale. The implementation and local bare-Git concurrency fixture are not proof that the scheduled identity has Git write access or can safely retain its claim; verify those capabilities during the controlled scheduled rehearsal before authoring.
+
 ## Validation and protected publication
 
 Run focused route/state regressions during authoring and the full current required suite once at the release gate, including the current equivalent of full Vitest, TypeScript, production build, registry/ID/graph/actionability checks, reward and inventory checks, persistence and selector regressions, QA launch, semantic ledger, RC12, and `git diff --check`. Do not weaken tests. Record exact commands, exit results, and totals.

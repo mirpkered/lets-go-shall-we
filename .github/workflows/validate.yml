@@ -42,6 +42,9 @@ jobs:
       - name: Validate release tools
         run: npm run test:release-tools
 
+      - name: Validate weekly automation state and locking
+        run: npm run test:weekly-automation
+
       - name: Validate RC12 ledger
         run: npm run validate:rc12
 

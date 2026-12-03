@@ -9,6 +9,7 @@
     "preview": "vite preview --host 0.0.0.0",
     "test": "vitest run",
     "test:release-tools": "node --test scripts/release-tools.nodecheck.mjs",
+    "test:weekly-automation": "node --test scripts/weekly-automation-state.nodecheck.mjs",
     "validate:rc12": "node scripts/validate-rc12-verification-ledger.mjs",
     "release:manifest": "node scripts/create-release-manifest.mjs",
     "release:verify": "node scripts/verify-release.mjs",
