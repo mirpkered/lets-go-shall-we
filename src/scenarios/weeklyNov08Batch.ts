@@ -19,12 +19,12 @@ export const WEEKLY_NOV08_ADVENTURES: Scenario[] = [
       historicalPresence: 'NONE', historicalReferences: [], historicalPortrayal: 'NOT_APPLICABLE',
     },
     scenes: {
-      line: scene('line', 'Before the Starting Cloth Falls', 'At a county footrace, you have been asked to keep the start record. The brass bell rings once, then its note returns from the timber grandstand. One runner steps forward at the first sound; the other says the raised cloth was the agreed signal. Neither has begun the race.', [
+      line: scene('line', 'Before the Starting Cloth Falls', 'At the county fair, a blue ribbon waits by the finish line. You keep the record for Mara and Len’s footrace. The starter rings the brass bell; its note returns from the timber grandstand. Mara moves at the first sound, watching the bell through the crowd. Len waits for the agreed raised cloth. Neither has run yet, and neither says the other cheated.', [
         { id: 'watchCloth', label: 'Ask the starter when the cloth was meant to fall', next: 'starter' },
         { id: 'inspectBell', label: 'Listen from beside the bell and the grandstand', next: 'echo' },
         { id: 'askRunners', label: 'Ask each runner what signal they were watching', next: 'accounts' },
       ]),
-      starter: scene('starter', 'The Starter’s Rule', 'The starter says the cloth, not the bell, was meant to begin the race. He was holding it above his shoulder when the first note sounded, but admits the crowd was loud and he cannot say whether anyone saw his hand move.', [
+      starter: scene('starter', 'The Starter’s Rule', 'The starter says the cloth, not the bell, was meant to begin the race. He held it above his shoulder when the first note sounded, but the crowd was loud and he cannot say whether anyone saw his hand move.', [
         { id: 'checkPosition', label: 'Compare the cloth with the chalked start line', next: 'lineCheck' },
         { id: 'hearAccounts', label: 'Hear both runners before writing anything', next: 'accounts' },
       ]),
@@ -32,21 +32,21 @@ export const WEEKLY_NOV08_ADVENTURES: Scenario[] = [
         { id: 'checkPosition', label: 'Compare the cloth with the chalked start line', next: 'lineCheck' },
         { id: 'hearAccounts', label: 'Hear both runners before writing anything', next: 'accounts' },
       ]),
-      accounts: scene('accounts', 'Two Different Signals', 'The first runner watched the bell because the crowd hid the starter. The second watched the cloth and saw it still raised at the first note. Both accounts fit the positions you observed; neither runner can see the other side of the line.', [
+      accounts: scene('accounts', 'Two Different Signals', 'Mara watched the bell because the crowd hid the starter. Len watched the cloth and saw it still raised at the first note. Both accounts fit their places on the line; neither runner could see the signal the other followed.', [
         { id: 'checkPosition', label: 'Check the starter’s position against the line', next: 'lineCheck' },
         { id: 'goToDecision', label: 'Make a fair call with the evidence available', next: 'decision' },
       ]),
       lineCheck: scene('lineCheck', 'A Narrow View', 'From the chalk line, the starter’s hand is visible only to the near runner. The signal was poorly placed for a fair start, even if the cloth did not fall early.', [
         { id: 'goToDecision', label: 'Choose how to record this start', next: 'decision' },
       ]),
-      decision: scene('decision', 'The Record Is Yours', 'The organizer asks for your judgment, not a claim that either runner lied. You can restart the race with a clearer signal, accept the first movement as the start, or record that the signal was too uncertain to decide.', [
+      decision: scene('decision', 'The Record Is Yours', 'The organizer asks for your judgment, not a claim that either runner lied. The blue ribbon goes to the winner. You can restart with a clear signal, count the first movement as the start, or record no official result while the signal remains disputed.', [
         { id: 'restart', label: 'Recommend a restart with the cloth held higher', next: 'restarted' },
         { id: 'acceptStart', label: 'Keep the first movement as the official start', next: 'keptStart' },
         { id: 'recordUncertain', label: 'Record the start as uncertain and leave the result open', next: 'uncertain' },
       ]),
-      restarted: ending('restarted', 'A Clearer Start', 'The organizer accepts your restart recommendation. The starter raises the cloth where both runners can see it, and the race begins again without either account being dismissed.'),
-      keptStart: ending('keptStart', 'The First Movement Stands', 'The organizer accepts your call to keep the first movement as the start. The runners hear the reason, though the timing remains disputed; the next race will use the visible cloth alone.'),
-      uncertain: ending('uncertain', 'No False Certainty', 'You record that the signal was unclear and do not name a winner from the disputed start. The organizer postpones the prize decision until the runners agree whether to race again.'),
+      restarted: ending('restarted', 'A Clearer Start', 'The starter raises the cloth where both runners can see it and rings the bell only after it falls. Mara and Len race again from the same signal. Len reaches the tape a step ahead; Mara accepts the recorded finish, and Len receives the blue ribbon. Your note records a restart, not a false start.'),
+      keptStart: ending('keptStart', 'The First Movement Stands', 'The organizer records Mara’s first movement as the start. The race runs from that moment, with Len a stride behind; Mara reaches the tape first and receives the ribbon. Len asks for the signal order to be printed before the next fair. The record names the result without calling either runner dishonest.'),
+      uncertain: ending('uncertain', 'No False Certainty', 'You record no official result because the signal remains disputed. Neither runner agrees to race again today, so the blue ribbon stays with the organizer. The next fair notice will state which signal starts the race.'),
     },
   },
   {

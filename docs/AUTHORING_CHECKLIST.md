@@ -105,6 +105,7 @@ Knowledge and Lore are shown as a small recent preview in Inventory & Bank; Hist
 
 - [ ] Read the current rules and inspect the adventure roster, continuity registry, history flags, item catalog, and relevant geography/events.
 - [ ] Choose a clear premise, tone, stakes, and a fresh-traveler reason to participate. Establish time, weather, and place where they matter.
+- [ ] Write a brief concept note naming what the Traveler experiences, what changes if they engage, and how the closest existing story differs in role, goal, relationship, decision, consequence, or payoff. A new title or setting alone is not a distinction; a compact encounter may be complete when its central experience has a clear payoff.
 - [ ] Assign a LOW / MODERATE / HIGH / SEVERE risk tier from actual consequence potential, not genre or atmosphere; preserve intended quiet adventures.
   - LOW: ordinary engaged routes have little credible danger of injury or death; costs are mainly social, economic, time, comfort, or opportunity.
   - MODERATE: an ordinary route or visible optional hazard can cause injury or serious loss, but survival is not the defining stake.
@@ -116,7 +117,7 @@ Knowledge and Lore are shown as a small recent preview in Inventory & Bank; Hist
 - [ ] Classify historical presence (NONE / INSPIRED / CAMEO / FEATURED / HISTORICAL_EVENT). Keep real figures/events rare and grounded; avoid exact-year/geography anchors, distinguish fact from reputation and later legend, and identify any named reference and portrayal where applicable.
 - [ ] Review the generated diversity matrix and library gaps; pick underrepresented combinations rather than repeating the last batch’s formula.
 - [ ] Before adding a persistent item, check whether existing Gear/Relic can serve through a new use or upgrade; decide whether it belongs in Gear, Supply, Relic, Asset, or Temporary and whether persistent tracking earns its complexity.
-- [ ] Give the adventure a distinctive hook beyond changed names or scenery; vary structure, role, pacing, risk, tone, entry, decision pattern, outcome, and payoff across the batch.
+- [ ] Give the adventure a distinctive hook beyond changed names or scenery; compare its actual player experience with the closest library neighbors. Review a batch for repeated roles, goals, emotional tone, decision rhythm, consequences, and endings as well as metadata. Vary structure, pacing, risk, tone, entry, and payoff without forcing category quotas or extra complications.
 - [ ] Set seasonal availability only when the story is genuinely date-bound; mention of weather or a season alone does not require calendar gating. Classify fantasy density and combat separately from tone and risk.
 
 ## Opening and spatial setup
