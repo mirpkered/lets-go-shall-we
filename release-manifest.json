@@ -2,8 +2,8 @@
   "schema": "lgsw.release-manifest.v1",
   "channel": "production",
   "source": {
-    "commit": "ef1aa5eaeb379ca45d7752f1f1301db6d76af247",
-    "tree": "a2212553beec74b331342b44f8aea50e5f4a56c5",
+    "commit": "14df1de120517beed081e2c4cc6d8dbe7545b74f",
+    "tree": "eed540f70e3b80d60579258429541ee53cc095e8",
     "dirty": false
   },
   "registryCount": 907,
@@ -18,21 +18,21 @@
   },
   "validation": {
     "workflowName": "LGSW Validation",
-    "runId": "47177407679",
-    "sourceSha": "ef1aa5eaeb379ca45d7752f1f1301db6d76af247",
+    "runId": "47210960109",
+    "sourceSha": "14df1de120517beed081e2c4cc6d8dbe7545b74f",
     "status": "passed"
   },
   "html": {
     "path": "index.html",
     "sizeBytes": 1294,
-    "sha256": "9534601021c0b1b63e087b0fc805016135efbab101a2bcf4b6831cea7b177098"
+    "sha256": "3ec4f058283881b5a611fa1ea135193323f6e9767fee68a0fd725a24588756a4"
   },
   "assets": [
     {
       "kind": "javascript",
-      "path": "assets/index-DtpL-Ffo.js",
-      "sizeBytes": 4226669,
-      "sha256": "17b7f83aeadb85d2542db341bad9df42453cbe8340536782973e889e64eb3d80"
+      "path": "assets/index-DD5aIRP5.js",
+      "sizeBytes": 4227132,
+      "sha256": "7cbe4a965a5bdf2d7538dc4c8b1e989e20d94b37c9e753d5107d83d5128686de"
     },
     {
       "kind": "stylesheet",
@@ -44,7 +44,7 @@
       "kind": "build-identity",
       "path": "lgsw-build-identity.json",
       "sizeBytes": 225,
-      "sha256": "0abecca778f7096b600e344250409bdb174d532ca615bd1f7e7b51ae7e92e733"
+      "sha256": "f8cf884b948f3bf578128afba10a468b7e556d23ed9396a322c708044e59766a"
     }
   ]
 }
