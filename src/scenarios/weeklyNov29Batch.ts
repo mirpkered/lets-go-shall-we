@@ -24,6 +24,7 @@ export const WEEKLY_NOV29_ADVENTURES: Scenario[] = [
           { id: 'askSignalman', label: 'Ask the night signalman which footpath reaches the inn', next: 'advice' },
           { id: 'followNeedle', label: 'Follow the station compass east along the rails', next: 'eastSpur' },
           { id: 'checkMileboard', label: 'Read the mileboard before choosing a path', next: 'northLane' },
+          { id: 'useTravelerCompass', label: 'Move clear of the rails and compare your Trail Compass', hint: 'The second bearing can expose the station compass’s local interference; it cannot make the clouded ridge safe.', requirements: { items: ['trailCompass'], usableItems: ['trailCompass'] }, next: 'clearGround' },
           { id: 'useKnownBearing', label: 'Use the iron-compass fact and recheck beyond the rails', next: 'clearGround', requirements: { knowledgeKeys: [KNOWLEDGE_FACTS.ironCompassBearing.id] } },
         ]),
         textVariants: [{
