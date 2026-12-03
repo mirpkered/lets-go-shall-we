@@ -17,6 +17,7 @@ export const THE_BROKEN_ANTLER: Scenario = {
     ], 'warning'),
     elkWire: scene('elkWire', 'Wire in the Antler', 'The wire loop is loose enough to move from outside the fence. The elk can back through the open hillside gate if the lane stays clear. No one needs to grab the antler itself.', [
       { id: 'openLane', label: 'Open the gate and clear the lane', next: 'elkCorridor' },
+      { id: 'cutWireWithPliers', label: 'Cut the loose fence wire with your Fencing Pliers', requirements: { items: ['fencingPliers'], usableItems: ['fencingPliers'] }, next: 'elkFreed' },
       { id: 'cutWire', label: 'Cut the loose wire from the fence', requirements: { items: ['smallKnife'], usableItems: ['smallKnife'] }, next: 'elkFreed', effects: { damageItems: ['smallKnife'] } },
       { id: 'waitHandler', label: 'Wait for a trained handler', next: 'elkWaited' },
     ]),

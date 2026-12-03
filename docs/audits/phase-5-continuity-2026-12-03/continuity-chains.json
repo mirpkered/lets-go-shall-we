@@ -1,0 +1,107 @@
+{
+  "baselineMain": "ef1aa5eaeb379ca45d7752f1f1301db6d76af247",
+  "date": "2026-12-03",
+  "newApplications": [
+    {
+      "id": "trail-compass-greycliff-bearing",
+      "lane": "Gear",
+      "level": 2,
+      "gearId": "trailCompass",
+      "acquisitionAdventure": "the-long-way-home",
+      "acquisitionChoice": "rewardOffer.acceptTrailCompass",
+      "applicationAdventure": "the-night-mile-past-the-siding",
+      "applicationChoice": "siding.useTravelerCompass",
+      "requirements": {
+        "carried": true,
+        "usable": true,
+        "brokenAllowed": false,
+        "damagedAllowed": true,
+        "bankedAllowed": false
+      },
+      "difference": "A second bearing taken clear of rail iron lets the Traveler compare the station reading before choosing a signed lane, uncertain ridge path, or waiting for daylight.",
+      "limitations": "Direction only; cloud and terrain remain uncertain. No new Knowledge or guaranteed arrival is granted.",
+      "fallback": "Ask the signalman, read the mileboard, follow or turn back from the misleading station compass.",
+      "economicEffect": "None",
+      "persistentStateChange": "None",
+      "saveCompatibility": "Existing scene IDs and destinations are unchanged; active siding saves retain their current scene and flags.",
+      "test": "src/phase5ContinuityChains.test.ts"
+    },
+    {
+      "id": "fencing-pliers-broken-antler-wire",
+      "lane": "Gear",
+      "level": 3,
+      "gearId": "fencingPliers",
+      "acquisitionAdventure": "the-last-post-at-miller-fence",
+      "acquisitionChoice": "earned.tool",
+      "applicationAdventure": "the-broken-antler",
+      "applicationChoice": "elkWire.cutWireWithPliers",
+      "requirements": {
+        "carried": true,
+        "usable": true,
+        "brokenAllowed": false,
+        "damagedAllowed": true,
+        "bankedAllowed": false
+      },
+      "difference": "Cuts the loose loop from behind the fence without approaching the elk's antler or damaging a small knife.",
+      "limitations": "Does not restrain or treat the elk. Opening the gate and waiting for a trained handler remain available.",
+      "fallback": "Clear the hillside lane, open the gate, wait for the handler, or use the existing small-knife route if owned.",
+      "economicEffect": "No reward, price, money, or gear-condition change; avoids the existing small-knife condition loss on that route.",
+      "persistentStateChange": "None",
+      "saveCompatibility": "Existing elkWire scene ID, choices, and destinations remain; the new choice adds no run flag.",
+      "test": "src/phase5ContinuityChains.test.ts"
+    }
+  ],
+  "existingConnectionsVerified": [
+    {
+      "id": "iron-compass-knowledge",
+      "lane": "Knowledge",
+      "source": "the-compass-among-iron-pegs",
+      "application": "the-night-mile-past-the-siding",
+      "status": "Existing complete chain; no source change in Phase 5.",
+      "test": "src/comprehensiveKnowledgeChain.test.ts"
+    },
+    {
+      "id": "nessa-simple-meal",
+      "lane": "Contact/Favor",
+      "source": "the-last-clean-apron.cutSack",
+      "application": "supper-at-the-inn.callOnOldCourtesy",
+      "status": "Existing one-use offer; new test verifies intervening Adventure, save/reload, voluntary redemption, consumption, and preservation after declining.",
+      "test": "src/phase5ContinuityChains.test.ts"
+    },
+    {
+      "id": "lotte-pie-follow-up",
+      "lane": "Contact/History",
+      "source": "the-pie-with-no-recipe.awardPlum",
+      "application": "notes-after-the-ribbon",
+      "status": "Existing exact-outcome Contact and History gate; no source change in Phase 5.",
+      "test": "src/scenarios/outcomeDependentContinuitySpinoffs.test.ts"
+    }
+  ],
+  "rejectedCandidates": [
+    {
+      "id": "sorting-table-feed-jam-to-misfed-grain-gate",
+      "reason": "The stable fact concerns a cool bearing and wrapped material at a hand-fed roller. The later scenario is a gravity gate with a split stop and no roller/feed-jam evidence; using the fact would misstate what the Traveler learned."
+    },
+    {
+      "id": "water-hidden-behind-cladding-to-lodge-wall",
+      "reason": "The candidate repeats a new-surface/hidden-decay inspection story and would add recognition more than a distinct decision. It conflicts with the reviewed library's procedural-inspection saturation."
+    },
+    {
+      "id": "fire-damage-hidden-tie-to-burning-loft",
+      "reason": "The active fire rescue already exposes a failing roof and keeps outside rescue options available. The fact would mainly restate the visible danger or imply structural certainty without changing a supported decision."
+    },
+    {
+      "id": "ramp-load-bearing-at-support-feet-to-square-that-lied",
+      "reason": "That Adventure concerns swollen boards and a misleading square reading, not failing support feet; adding the fact would claim an unsupported diagnosis."
+    },
+    {
+      "id": "ansel-reed-contact-to-unrelated-print-shop",
+      "reason": "No later print-shop story establishes Ansel Reed or a shared location. Reusing the name of a courier or an unnamed printer would infer an identity without evidence."
+    }
+  ],
+  "unmeasured": [
+    "Natural selector exposure and time-to-application across ordinary journeys; static eligibility and QA traversal do not establish encounter frequency.",
+    "Human recognition, enjoyment, and perceived value of both Gear options.",
+    "Population-level change in explicit Gear-use rates; the implementation changes only two optional routes."
+  ]
+}

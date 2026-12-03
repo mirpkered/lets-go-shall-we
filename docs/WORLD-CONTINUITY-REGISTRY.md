@@ -14,6 +14,9 @@ A concise authoring reference for high-value established connections. This is no
 
 - **Lotte (baker)** recurs from The Pie with No Recipe in Notes After the Ribbon only when the Traveler awarded Hester’s pie and received Lotte as a Contact. The follow-up is about recording competing memories, not claiming the contest established recipe ownership.
 - **Mara Bell** and **Ansel Reed (printer)** recur from The Last Verse Contest in A Line for the Broadside only after the Traveler accepted Mara’s family verse or favored the printed version. Contest choices establish what the Traveler did, not which account is historically true.
+- **Nessa (inn cook)** offers one simple meal in The Last Clean Apron only after the Traveler makes a temporary cloth from the clean sack. The Last Clean Apron grants Nessa’s Contact and the single `nessa-simple-meal` Favor together; Supper at the Inn recognizes the Contact, but the meal option also requires the available Favor. Choosing it consumes that one-use offer. Other choices leave it available, and Nessa asks no work or debt in return.
+- **Iven (cooperative foreman)** is introduced in Cold Storage. The Contact is granted after the rescue debrief; the returning-character text is scoped to the cold-store loading bay and reminds the Traveler to judge the present conditions. The current source does not establish a separate later Iven callback.
+- **Ansel Reed’s Contact** is acquired in A Line for the Broadside when the Traveler participates in the layout decision. No later Contact-gated application is currently established. The separate courier named Ansel is not identified as Ansel Reed; do not merge the identities by name alone.
 - Notes After the Ribbon records Hester and Lotte’s separately attributed memories of Mrs. Orrow’s pie method or a present-day composite clearly labeled as such. Vale’s pear-filling idea is her own, not part of their recipe disagreement. Neither preserved account verifies an original recipe.
 - A Line for the Broadside may preserve Mara’s family-transmitted verse as an attributed oral variant, alone or beside the printed text. Its age and origin remain unverified; the prior contest outcome is not historical proof.
 - Other cross-adventure NPC identities are not designated here as canonical recurring people. Scenario files contain both fixed names and run-randomized name pools; inspect them before assigning a name.
@@ -60,6 +63,17 @@ Character-history flags are behavior records, not scores. The lists in source ar
 | Bronze Mask Fragment (`bronzeMaskFragment`) | For Whom the Bell Tolls; fragment from the old burial’s masked keeper | Its purpose remains unknown; Strange Roads does not use it as a universal solution. |
 | Crimson Signal Lens (`signalLens`) | All Aboard!; thick red glass from an old railway signal | The Lantern in the Marsh offers one restrained, uncertain response. |
 | Brass Room Key (`brassRoomKey`) | The Last Room on the Left; old inn key with its number worn smooth | A modest memento; the key is not interchangeable with location-specific keys. |
+
+## Practical Gear applications
+
+These applications use existing carried Gear and keep the underlying Adventure routes available to Travelers without the item. They are optional opportunities, not promised encounters.
+
+| Gear | Acquisition route | Later application | Actual difference and limits |
+| --- | --- | --- | --- |
+| Trail Compass (`trailCompass`) | The Long Way Home; after escorting Rowan to care, the Traveler may accept the doctor’s returned-property compass instead of the cloak or no gift. | The Night Mile past the Siding (`the-night-mile-past-the-siding`), `siding.useTravelerCompass` | A carried, usable compass lets the Traveler move clear of the iron rails and compare a second bearing before choosing the signed lane, uncertain ridge cut, or waiting. A bearing gives direction, not safe footing or a guaranteed arrival. The existing iron-compass Knowledge choice remains distinct. |
+| Fencing Pliers (`fencingPliers`) | The Last Post at Miller Fence; after the owners confirm the old line and the post repair is completed, the Traveler may accept the released pair instead of two coins. | The Broken Antler (`the-broken-antler`), `elkWire.cutWireWithPliers` | From behind the fence, the Traveler can cut the loose wire loop without approaching the elk’s broken antler or damaging a small knife. Opening the hillside gate and waiting for a handler remain available; pliers do not restrain or treat the animal. |
+
+The rules in this registry are specific to the described acquisition and present use. Do not infer that every Trail Compass or pair of Fencing Pliers comes from these sources, that these Adventures will follow one another, or that an item guarantees the resulting outcome.
 
 ## World events and current callback cautions
 
