@@ -24,12 +24,22 @@ import { COURIER_MAIL_TELEGRAPH_GENRE_BATCH } from './scenarios/courierMailTeleg
 import { COURIER_CONSEQUENCE_MATRIX } from './scenarios/courierMailTelegraphGenreBatch';
 import type { Choice, SaveData } from './types';
 
-type Policy = 'random' | 'cautious' | 'engaged' | 'risk-tolerant' | 'continuity-seeking';
-const POLICIES: Policy[] = ['random', 'cautious', 'engaged', 'risk-tolerant', 'continuity-seeking'];
+type Policy = 'random' | 'cautious' | 'engaged' | 'risk-tolerant' | 'continuity-seeking' | 'curious' | 'balanced';
+// Keep the established policy indexes stable: baseline seeds depend on their index.
+const ALL_POLICIES: Policy[] = ['random', 'cautious', 'engaged', 'risk-tolerant', 'continuity-seeking', 'curious', 'balanced'];
+const POLICY_SEED_INDEX: Record<Policy, number> = { random: 0, cautious: 1, engaged: 2, 'risk-tolerant': 3, 'continuity-seeking': 4, curious: 5, balanced: 6 };
+const requestedPolicies = process.env.PHASE3_POLICY_FILTER?.split(',').map((policy) => policy.trim()).filter(Boolean);
+const unknownPolicies = requestedPolicies?.filter((policy) => !ALL_POLICIES.includes(policy as Policy)) ?? [];
+if (unknownPolicies.length) throw new Error(`Unknown Phase 3 simulation policies: ${unknownPolicies.join(', ')}`);
+const POLICIES: Policy[] = requestedPolicies?.length
+  ? ALL_POLICIES.filter((policy) => requestedPolicies.includes(policy))
+  : ALL_POLICIES;
+const SIMULATION_SEED_OFFSET = Number(process.env.PHASE3_SIMULATION_SEED_OFFSET ?? 0);
 // 250 per policy/month is statistically useful while keeping full engine traversal practical in CI.
 const SAMPLE_SIZE = 250;
 const INVESTIGATION_EVIDENCE_AUDIT_SAMPLE_SIZE = Number(process.env.INVESTIGATION_EVIDENCE_AUDIT_SAMPLE_SIZE ?? SAMPLE_SIZE);
-const MILESTONES = [5, 10, 20, 50];
+const MILESTONES = [1, 5, 10, 20, 50, 100];
+const TRAVELER_COMPLETION_LIMIT = Number(process.env.PHASE3_SIMULATION_COMPLETION_LIMIT ?? 50);
 const FUNNEL_ITEM_IDS = Object.values(ITEMS).filter((item) => item.carryable && inventoryClass(item.id) === 'GEAR').map((item) => item.id)
   .concat(Object.values(ITEMS).filter((item) => inventoryClass(item.id) === 'SUPPLY').map((item) => item.id));
 const FUNNEL_GEAR_IDS = FUNNEL_ITEM_IDS.filter((id) => inventoryClass(id) === 'GEAR');
@@ -46,6 +56,25 @@ function effectRewardIds(effects?: Choice['effects']): string[] {
 function choiceRewardIds(choice: Choice): string[] {
   return [...effectRewardIds(choice.effects), ...effectRewardIds(choice.chance?.successEffects)]
     .filter((id, index, ids) => ids.indexOf(id) === index);
+}
+
+function hasMoneyEarningOutcome(choice: Choice): boolean {
+  return [choice.effects, choice.chance?.successEffects].some((effect) => (effect?.money ?? 0) > 0);
+}
+
+function hasMaterialPurchaseOutcome(choice: Choice): boolean {
+  const effect = choice.effects;
+  return (effect?.money ?? 0) < 0 && !!(
+    effect?.gainItems?.length || effect?.replaceItems?.length || Object.keys(effect?.gainSupplies ?? {}).length ||
+    effect?.repairItems?.length || effect?.addItemUpgrades?.length
+  );
+}
+
+function meetsWithoutMoneyRequirement(choice: Choice, state: SaveData): boolean {
+  if (!choice.requirements?.minMoney) return meets(choice.requirements, state);
+  const requirements = { ...choice.requirements };
+  delete requirements.minMoney;
+  return meets(requirements, state);
 }
 
 function hasQualifyingContinuityReward(choice: Choice): boolean {
@@ -105,6 +134,7 @@ function choiceScore(choice: Choice, state: SaveData, policy: Policy): number {
   const risky = riskWords.test(text) ? 1 : 0;
   const safer = safeWords.test(text) ? 1 : 0;
   const helpful = helpWords.test(text) ? 1 : 0;
+  const visibleCost = /\b(?:pay|buy|purchase|spend|donate|stake|wager|cost)\b|\d+\s+coins?/;
   const gain = (effects?.money ?? 0) > 0 || !!effects?.gainItems?.length || !!effects?.gainSupplies || !!effects?.knowledge?.length || !!effects?.knowledgeEntries?.length || !!effects?.lore?.length || !!effects?.gainContacts?.length || !!effects?.gainFavors?.length ? 1 : 0;
   const cost = (effects?.money ?? 0) < 0 || !!effects?.loseMoney || !!effects?.loseCarriedItem || !!effects?.loseCarriedItems || !!effects?.consumeSupplies || !!effects?.damageItems?.length || !!effects?.breakItems?.length ? 1 : 0;
   if (policy === 'continuity-seeking') {
@@ -118,7 +148,14 @@ function choiceScore(choice: Choice, state: SaveData, policy: Policy): number {
     const memoryReward = Number(!!effects?.knowledge?.length || !!effects?.knowledgeEntries?.length) + Number(!!effects?.lore?.length);
     return Math.exp(1.7 * Math.min(2, persistentItems) + 1.5 * Math.min(2, supplies) + 0.9 * valuedReward + 0.85 * Number(relevantGearUse) + 0.8 * Number(supplyUse) + 0.65 * memoryReward + 0.15 * helpful - 0.45 * risky - 0.2 * cost - Math.min(1.2, price * 0.12));
   }
-  if (policy === 'cautious') return Math.exp(-1.6 * risky + 1.1 * safer + 0.2 * helpful - 0.4 * cost);
+  if (policy === 'curious') {
+    const curious = /inspect|search|learn|examine|investigate|follow|read|compare|trace|discover|look for|ask about|study|test|explore/;
+    return Math.exp(1.1 * Number(curious.test(text)) + 0.25 * Number(helpful) - 0.25 * Number(risky));
+  }
+  if (policy === 'balanced') {
+    return Math.exp(0.4 * helpful + 0.25 * safer - 0.35 * risky - 0.2 * Number(visibleCost.test(text)));
+  }
+  if (policy === 'cautious') return Math.exp(-1.6 * risky + 1.1 * safer + 0.2 * helpful - 0.4 * Number(visibleCost.test(text)));
   if (policy === 'engaged') return Math.exp(-0.45 * risky + 1.1 * helpful + 0.3 * gain + 0.1 * safer);
   return Math.exp(1.35 * risky + 0.7 * helpful + 0.25 * gain - 0.25 * safer);
 }
@@ -168,7 +205,7 @@ function emptyState(): SaveData {
   return { ...structuredClone(EMPTY_SAVE), character: newCharacter('Audit Traveler') };
 }
 
-function completeOneAdventure(initial: SaveData, policy: Policy, month: number, random: () => number, funnel: FunnelLedger, scenarios: typeof SCENARIOS = SCENARIOS): { state: SaveData; scenarioId: string | null; completed: boolean; died: boolean; banked: boolean; usedFavor: boolean; gearUseIds: string[]; gearOpportunityIds: string[]; relicUseIds: string[]; knowledgeCallbacks: number; contactCallbacks: number; supplyGain: number; supplyUse: number; supplyGainById: Record<string, number>; supplyUseById: Record<string, number>; supplyOpportunitiesById: Record<string, number>; acquiredGearIds: string[]; acquiredRelicIds: string[]; coinsEarned: number; coinsSpent: number; gearAcquisitionOfferSeen: boolean; continuityRewardOfferSeen: boolean; knowledgeGain: number; loreGain: number; merchantEncounter: boolean; affordableMerchantPurchaseSeen: boolean; merchantPurchaseCount: number; firstSupplyOption: Record<string, boolean>; supplyOpportunities: number; missedSupplyOpportunities: number; claims: number; declines: number; bankedRewards: number; capacityBlocked: number; routeDamage: boolean; knowledgeBefore: number; knowledgeAfter: number } {
+function completeOneAdventure(initial: SaveData, policy: Policy, month: number, random: () => number, funnel: FunnelLedger, scenarios: typeof SCENARIOS = SCENARIOS): { state: SaveData; scenarioId: string | null; completed: boolean; died: boolean; banked: boolean; usedFavor: boolean; gearUseIds: string[]; gearOpportunityIds: string[]; relicUseIds: string[]; knowledgeCallbacks: number; contactCallbacks: number; supplyGain: number; supplyUse: number; supplyGainById: Record<string, number>; supplyUseById: Record<string, number>; supplyOpportunitiesById: Record<string, number>; acquiredGearIds: string[]; acquiredRelicIds: string[]; coinsEarned: number; coinsSpent: number; coinEarningOffers: number; coinEarningSelections: number; coinEarningPayments: number; purchaseRouteOptions: number; affordablePurchaseOffers: number; purchaseSelections: number; completedPurchases: number; gearAcquisitionOfferSeen: boolean; continuityRewardOfferSeen: boolean; knowledgeGain: number; loreGain: number; merchantEncounter: boolean; affordableMerchantPurchaseSeen: boolean; merchantPurchaseCount: number; firstSupplyOption: Record<string, boolean>; supplyOpportunities: number; missedSupplyOpportunities: number; claims: number; declines: number; bankedRewards: number; capacityBlocked: number; routeDamage: boolean; knowledgeBefore: number; knowledgeAfter: number } {
   const state = initial;
   const scenario = selectScenario(scenarios, state.recentScenarioIds, random, {
     adventuresCompleted: state.character!.adventuresCompleted,
@@ -177,7 +214,7 @@ function completeOneAdventure(initial: SaveData, policy: Policy, month: number, 
     scenarioPlayCounts: state.character!.scenarioPlayCounts,
     selectionMonth: month,
   });
-  if (!scenario) return { state, scenarioId: null, completed: false, died: false, banked: false, usedFavor: false, gearUseIds: [], gearOpportunityIds: [], relicUseIds: [], knowledgeCallbacks: 0, contactCallbacks: 0, supplyGain: 0, supplyUse: 0, supplyGainById: {}, supplyUseById: {}, supplyOpportunitiesById: {}, acquiredGearIds: [], acquiredRelicIds: [], coinsEarned: 0, coinsSpent: 0, gearAcquisitionOfferSeen: false, continuityRewardOfferSeen: false, knowledgeGain: 0, loreGain: 0, merchantEncounter: false, affordableMerchantPurchaseSeen: false, merchantPurchaseCount: 0, firstSupplyOption: {}, supplyOpportunities: 0, missedSupplyOpportunities: 0, claims: 0, declines: 0, bankedRewards: 0, capacityBlocked: 0, routeDamage: false, knowledgeBefore: 0, knowledgeAfter: 0 };
+  if (!scenario) return { state, scenarioId: null, completed: false, died: false, banked: false, usedFavor: false, gearUseIds: [], gearOpportunityIds: [], relicUseIds: [], knowledgeCallbacks: 0, contactCallbacks: 0, supplyGain: 0, supplyUse: 0, supplyGainById: {}, supplyUseById: {}, supplyOpportunitiesById: {}, acquiredGearIds: [], acquiredRelicIds: [], coinsEarned: 0, coinsSpent: 0, coinEarningOffers: 0, coinEarningSelections: 0, coinEarningPayments: 0, purchaseRouteOptions: 0, affordablePurchaseOffers: 0, purchaseSelections: 0, completedPurchases: 0, gearAcquisitionOfferSeen: false, continuityRewardOfferSeen: false, knowledgeGain: 0, loreGain: 0, merchantEncounter: false, affordableMerchantPurchaseSeen: false, merchantPurchaseCount: 0, firstSupplyOption: {}, supplyOpportunities: 0, missedSupplyOpportunities: 0, claims: 0, declines: 0, bankedRewards: 0, capacityBlocked: 0, routeDamage: false, knowledgeBefore: 0, knowledgeAfter: 0 };
   const scenarioRewardIds = new Set(Object.values(scenario.scenes).flatMap((scene) => scene.choices.flatMap(choiceRewardIds)).flatMap((id) => id));
   for (const id of scenarioRewardIds) funnelRow(funnel, policy, month, id).scenarioSelected++;
   const knowledgeBefore = state.character!.knowledgeKeys?.length ?? state.character!.knowledge.length;
@@ -200,6 +237,13 @@ function completeOneAdventure(initial: SaveData, policy: Policy, month: number, 
   const acquiredRelicIds = new Set<string>();
   let coinsEarned = 0;
   let coinsSpent = 0;
+  let coinEarningOffers = 0;
+  let coinEarningSelections = 0;
+  let coinEarningPayments = 0;
+  let purchaseRouteOptions = 0;
+  let affordablePurchaseOffers = 0;
+  let purchaseSelections = 0;
+  let completedPurchases = 0;
   let gearAcquisitionOfferSeen = false;
   const supplyGainById: Record<string, number> = {};
   const supplyUseById: Record<string, number> = {};
@@ -215,6 +259,13 @@ function completeOneAdventure(initial: SaveData, policy: Policy, month: number, 
     const scene = scenario.scenes[current.run.sceneId];
     continuityRewardOfferSeen ||= scene.choices.some((offer) => meets(offer.requirements, current) && hasQualifyingContinuityReward(offer));
     affordableMerchantPurchaseSeen ||= merchantEncounter && scene.choices.some((offer) => meets(offer.requirements, current) && (offer.effects?.money ?? 0) < 0 && (!!offer.effects?.gainItems?.length || !!Object.keys(offer.effects?.gainSupplies ?? {}).length));
+    for (const offer of scene.choices) {
+      if (hasMoneyEarningOutcome(offer) && meets(offer.requirements, current)) coinEarningOffers++;
+      if (hasMaterialPurchaseOutcome(offer) && meetsWithoutMoneyRequirement(offer, current)) {
+        purchaseRouteOptions++;
+        if (meets(offer.requirements, current) && (current.character?.money ?? 0) >= -(offer.effects?.money ?? 0)) affordablePurchaseOffers++;
+      }
+    }
     for (const offer of scene.choices) for (const id of eligiblePersistentItemOptions(offer, current)) {
       if (inventoryClass(id) === 'GEAR') gearOpportunityIds.add(id);
     }
@@ -249,6 +300,8 @@ function completeOneAdventure(initial: SaveData, policy: Policy, month: number, 
     }
     const choice = weightedChoice(scene.choices, current, policy, random);
     if (!choice) break;
+    if (hasMoneyEarningOutcome(choice)) coinEarningSelections++;
+    if (hasMaterialPurchaseOutcome(choice)) purchaseSelections++;
     const selectedRewardIds = choiceRewardIds(choice);
     for (const id of selectedRewardIds) funnelRow(funnel, policy, month, id).chosen++;
     if (choice.effects?.consumeFavors?.length) usedFavor = true;
@@ -277,6 +330,8 @@ function completeOneAdventure(initial: SaveData, policy: Policy, month: number, 
     const purchaseGranted = selectedRewardIds.some((id) => inventoryClass(id) === 'SUPPLY'
       ? (supplyAfter[id] ?? 0) > (supplyBefore[id] ?? 0)
       : !!current.run?.acquiredThisRun.includes(id) && !acquiredBefore.has(id));
+    if (hasMoneyEarningOutcome(choice) && (current.character?.money ?? moneyBefore) > moneyBefore) coinEarningPayments++;
+    if (hasMaterialPurchaseOutcome(choice) && (current.character?.money ?? moneyBefore) < moneyBefore && purchaseGranted) completedPurchases++;
     if (purchaseCandidate && (current.character?.money ?? moneyBefore) < moneyBefore && purchaseGranted) merchantPurchaseCount++;
     for (const id of selectedRewardIds) {
       const granted = inventoryClass(id) === 'SUPPLY'
@@ -302,12 +357,12 @@ function completeOneAdventure(initial: SaveData, policy: Policy, month: number, 
   if (current.run?.status === 'death') {
     for (const id of acquiredGearIds) funnelRow(funnel, policy, month, id).diedBeforeClaim++;
     const dead = failCharacter(current);
-    return { state: dead, scenarioId: scenario.id, completed: false, died: true, banked: false, usedFavor, gearUseIds: [...gearUseIds], gearOpportunityIds: [...gearOpportunityIds], relicUseIds: [...relicUseIds], knowledgeCallbacks, contactCallbacks, supplyGain, supplyUse, supplyGainById, supplyUseById, supplyOpportunitiesById, acquiredGearIds: [...acquiredGearIds], acquiredRelicIds: [...acquiredRelicIds], coinsEarned, coinsSpent, gearAcquisitionOfferSeen, continuityRewardOfferSeen, knowledgeGain, loreGain, merchantEncounter, affordableMerchantPurchaseSeen, merchantPurchaseCount, firstSupplyOption, supplyOpportunities, missedSupplyOpportunities, claims: 0, declines: 0, bankedRewards: 0, capacityBlocked: 0, routeDamage: true, knowledgeBefore, knowledgeAfter: 0 };
+    return { state: dead, scenarioId: scenario.id, completed: false, died: true, banked: false, usedFavor, gearUseIds: [...gearUseIds], gearOpportunityIds: [...gearOpportunityIds], relicUseIds: [...relicUseIds], knowledgeCallbacks, contactCallbacks, supplyGain, supplyUse, supplyGainById, supplyUseById, supplyOpportunitiesById, acquiredGearIds: [...acquiredGearIds], acquiredRelicIds: [...acquiredRelicIds], coinsEarned, coinsSpent, coinEarningOffers, coinEarningSelections, coinEarningPayments, purchaseRouteOptions, affordablePurchaseOffers, purchaseSelections, completedPurchases, gearAcquisitionOfferSeen, continuityRewardOfferSeen, knowledgeGain, loreGain, merchantEncounter, affordableMerchantPurchaseSeen, merchantPurchaseCount, firstSupplyOption, supplyOpportunities, missedSupplyOpportunities, claims: 0, declines: 0, bankedRewards: 0, capacityBlocked: 0, routeDamage: true, knowledgeBefore, knowledgeAfter: 0 };
   }
   if (current.run?.status !== 'success') {
     // Stalled routes are modeled as an abandoned run; no reward is claimed.
     current.run = null;
-    return { state: current, scenarioId: scenario.id, completed: false, died: false, banked: false, usedFavor, gearUseIds: [...gearUseIds], gearOpportunityIds: [...gearOpportunityIds], relicUseIds: [...relicUseIds], knowledgeCallbacks, contactCallbacks, supplyGain, supplyUse, supplyGainById, supplyUseById, supplyOpportunitiesById, acquiredGearIds: [...acquiredGearIds], acquiredRelicIds: [...acquiredRelicIds], coinsEarned, coinsSpent, gearAcquisitionOfferSeen, continuityRewardOfferSeen, knowledgeGain, loreGain, merchantEncounter, affordableMerchantPurchaseSeen, merchantPurchaseCount, firstSupplyOption, supplyOpportunities, missedSupplyOpportunities, claims, declines, bankedRewards, capacityBlocked, routeDamage: false, knowledgeBefore, knowledgeAfter: current.character?.knowledge.length ?? 0 };
+    return { state: current, scenarioId: scenario.id, completed: false, died: false, banked: false, usedFavor, gearUseIds: [...gearUseIds], gearOpportunityIds: [...gearOpportunityIds], relicUseIds: [...relicUseIds], knowledgeCallbacks, contactCallbacks, supplyGain, supplyUse, supplyGainById, supplyUseById, supplyOpportunitiesById, acquiredGearIds: [...acquiredGearIds], acquiredRelicIds: [...acquiredRelicIds], coinsEarned, coinsSpent, coinEarningOffers, coinEarningSelections, coinEarningPayments, purchaseRouteOptions, affordablePurchaseOffers, purchaseSelections, completedPurchases, gearAcquisitionOfferSeen, continuityRewardOfferSeen, knowledgeGain, loreGain, merchantEncounter, affordableMerchantPurchaseSeen, merchantPurchaseCount, firstSupplyOption, supplyOpportunities, missedSupplyOpportunities, claims, declines, bankedRewards, capacityBlocked, routeDamage: false, knowledgeBefore, knowledgeAfter: current.character?.knowledge.length ?? 0 };
   }
   const routeDamage = current.run!.health < current.character!.maxHealth;
   const alreadyPersisted = new Set([...getCarriedItems(current.character), ...current.bank]);
@@ -339,7 +394,7 @@ function completeOneAdventure(initial: SaveData, policy: Policy, month: number, 
   }
   current = finishRewardResolution(current);
   current = depositRedundantItems(current);
-  return { state: current, scenarioId: scenario.id, completed: true, died: false, banked, usedFavor, gearUseIds: [...gearUseIds], gearOpportunityIds: [...gearOpportunityIds], relicUseIds: [...relicUseIds], knowledgeCallbacks, contactCallbacks, supplyGain, supplyUse, supplyGainById, supplyUseById, supplyOpportunitiesById, acquiredGearIds: [...acquiredGearIds], acquiredRelicIds: [...acquiredRelicIds], coinsEarned, coinsSpent, gearAcquisitionOfferSeen, continuityRewardOfferSeen, knowledgeGain, loreGain, merchantEncounter, affordableMerchantPurchaseSeen, merchantPurchaseCount, firstSupplyOption, supplyOpportunities, missedSupplyOpportunities, claims, declines, bankedRewards, capacityBlocked, routeDamage, knowledgeBefore, knowledgeAfter: current.character!.knowledge.length };
+  return { state: current, scenarioId: scenario.id, completed: true, died: false, banked, usedFavor, gearUseIds: [...gearUseIds], gearOpportunityIds: [...gearOpportunityIds], relicUseIds: [...relicUseIds], knowledgeCallbacks, contactCallbacks, supplyGain, supplyUse, supplyGainById, supplyUseById, supplyOpportunitiesById, acquiredGearIds: [...acquiredGearIds], acquiredRelicIds: [...acquiredRelicIds], coinsEarned, coinsSpent, coinEarningOffers, coinEarningSelections, coinEarningPayments, purchaseRouteOptions, affordablePurchaseOffers, purchaseSelections, completedPurchases, gearAcquisitionOfferSeen, continuityRewardOfferSeen, knowledgeGain, loreGain, merchantEncounter, affordableMerchantPurchaseSeen, merchantPurchaseCount, firstSupplyOption, supplyOpportunities, missedSupplyOpportunities, claims, declines, bankedRewards, capacityBlocked, routeDamage, knowledgeBefore, knowledgeAfter: current.character!.knowledge.length };
 }
 
 interface Snapshot {
@@ -350,6 +405,7 @@ interface Snapshot {
   supplyGainedById: Record<string, number>; supplyUsedById: Record<string, number>; supplyOwnedById: Record<string, number>;
   supplyFirstOptionSeenById: Record<string, number>; supplyFirstOptionHadQtyById: Record<string, number>; supplyAcquirerTravellersById: Record<string, number>; supplyUserTravellersById: Record<string, number>; supplyUnusedAcquirerTravellersById: Record<string, number>;
   money: number[]; coinsEarnedTotal: number[]; coinsSpentTotal: number[]; injuries: number; assets: number; deaths: number; stalled: number; completions: number; rewardClaims: number; rewardDeclines: number; bankedRewards: number; capacityBlockedRewards: number; favorUses: number; gearUseEvents: number; relicUseEvents: number; knowledgeCallbacks: number; contactCallbacks: number;
+  coinEarningOffers?: number; coinEarningSelections?: number; coinEarningPayments?: number; purchaseRouteOptions?: number; affordablePurchaseOffers?: number; purchaseSelections?: number; completedPurchases?: number; coinEarningOfferTravelers?: number; purchaseOptionTravelers?: number; adventureAttempts?: number[];
   everGrantedGearTravelers: number; everOwnedGearTravelers: number; distinctGearEverGranted: number[]; distinctGearEverOwned: number[]; gearGrantEvents: number; gearOwnedEvents: number; firstGearGrantAdventure: number[]; firstGearOwnedAdventure: number[];
   gearHolderTravelersById: Record<string, number>; gearLaterOpportunityTravelersById: Record<string, number>; gearLaterOpportunityDelayById: Record<string, number[]>; gearLaterUseTravelersById: Record<string, number>; gearSameAdventureUseTravelersById: Record<string, number>; gearLaterUseDelayById: Record<string, number[]>;
   supplyOpportunityAfterAcquisitionTravelersById: Record<string, number>; supplyLaterUseTravelersById: Record<string, number>; supplySameAdventureUseTravelersById: Record<string, number>; supplyLaterUseDelayById: Record<string, number[]>;
@@ -396,9 +452,10 @@ const courierNegativeFlags = new Set(COURIER_CONSEQUENCE_MATRIX.map(({ negative 
 function simulate(policy: Policy, month: number, travelers = SAMPLE_SIZE, funnel: FunnelLedger = {}, scenarios: typeof SCENARIOS = SCENARIOS, batchLedger?: BatchExposureLedger): Snapshot[] {
   const outcomes: Snapshot[] = MILESTONES.map((milestone) => ({ policy, month, milestone, survivors: 0, reached: 0, gear0: 0, gear1plus: 0, gear2plus: 0, gear3plus: 0, carriedGear: [], totalItems: [], fullCapacity: 0, bankUsers: 0, bankWithdrawals: 0, bankInteractions: 0, bankAtCap: 0, relicUsers: 0, relicCounts: [], supplyUsers: 0, suppliesTotal: [], knowledge: [], lore: [], continuityProfiles: [], courierHistoryProfiles: [], courierDamagedGearProfiles: [], contacts: [], favorsAvailable: [], favorsUsed: 0, supplyGained: 0, suppliesConsumed: 0, supplyOpportunityCount: 0, missedSupplyOpportunityCount: 0, supplyGainedById: {}, supplyUsedById: {}, supplyOwnedById: {}, supplyFirstOptionSeenById: {}, supplyFirstOptionHadQtyById: {}, supplyAcquirerTravellersById: {}, supplyUserTravellersById: {}, supplyUnusedAcquirerTravellersById: {}, money: [], coinsEarnedTotal: [], coinsSpentTotal: [], injuries: 0, assets: 0, deaths: 0, stalled: 0, completions: 0, rewardClaims: 0, rewardDeclines: 0, bankedRewards: 0, capacityBlockedRewards: 0, favorUses: 0, gearUseEvents: 0, relicUseEvents: 0, knowledgeCallbacks: 0, contactCallbacks: 0, everGrantedGearTravelers: 0, everOwnedGearTravelers: 0, distinctGearEverGranted: [], distinctGearEverOwned: [], gearGrantEvents: 0, gearOwnedEvents: 0, firstGearGrantAdventure: [], firstGearOwnedAdventure: [], zeroGearEver: 0, zeroSupplyEver: 0, zeroRelicEver: 0, zeroEarnedCoins: 0, zeroSpentCoins: 0, zeroMaterialEver: 0, zeroMaterialAndCoins: 0, gearOrCoins: 0, earnedSpentAndGear: 0, everBankedGearTravelers: 0, gearOfferTravelers: 0, carriedGearZero: 0, carriedGearOne: 0, carriedGearTwoPlus: 0, firstAnySupplyAdventure: [], firstCoinAdventure: [], firstCoinSpendAdventure: [], firstMaterialAdventure: [], gearHolderTravelersById: {}, gearLaterOpportunityTravelersById: {}, gearLaterOpportunityDelayById: {}, gearLaterUseTravelersById: {}, gearSameAdventureUseTravelersById: {}, gearLaterUseDelayById: {}, supplyOpportunityAfterAcquisitionTravelersById: {}, supplyLaterUseTravelersById: {}, supplySameAdventureUseTravelersById: {}, supplyLaterUseDelayById: {}, everSupplyTravelersById: {}, firstSupplyAdventureById: {}, deathsAfterGearGrant: 0, deathsAfterGearOwnership: 0, carriedGearLostToDeath: 0, unclaimedGearLostToDeath: 0, bankedGearPreservedAtDeath: 0, suppliesLostToDeath: 0 }));
   for (let traveler = 0; traveler < travelers; traveler++) {
-    const random = rng((month * 1000003 + traveler * 7919 + POLICIES.indexOf(policy) * 104729) >>> 0);
+    const random = rng((month * 1000003 + traveler * 7919 + POLICY_SEED_INDEX[policy] * 104729 + SIMULATION_SEED_OFFSET) >>> 0);
     let state = emptyState();
     let completed = 0;
+    let adventureAttempts = 0;
     let deathCount = 0;
     let favorUsed = 0;
     let gearUseEvents = 0;
@@ -422,6 +479,13 @@ function simulate(policy: Policy, month: number, travelers = SAMPLE_SIZE, funnel
     let everPersistentMaterial = false;
     let earnedCoins = 0;
     let spentCoins = 0;
+    let coinEarningOfferCount = 0;
+    let coinEarningSelectionCount = 0;
+    let coinEarningPaymentCount = 0;
+    let purchaseRouteOptionCount = 0;
+    let affordablePurchaseOfferCount = 0;
+    let purchaseSelectionCount = 0;
+    let completedPurchaseCount = 0;
     let gearOfferSeen = false;
     let continuityRewardExposed = false;
     let continuityRewardAcquired = false;
@@ -530,12 +594,20 @@ function simulate(policy: Policy, month: number, travelers = SAMPLE_SIZE, funnel
     let capacityBlocked = 0;
     let routeDamageEvents = 0;
     const achieved = new Set<number>();
-    for (let run = 0; run < 500 && completed < 50; run++) {
+    for (let run = 0; run < 500 && completed < TRAVELER_COMPLETION_LIMIT; run++) {
       const ownedBeforeRun = persistentGearIds(state);
       const carriedBeforeRun = new Set(getCarriedItems(state.character).filter((id) => inventoryClass(id) === 'GEAR' && ITEMS[id]?.carryable));
       const suppliesBeforeRun = structuredClone(state.character?.supplies ?? {});
       const suppliesHeldBeforeRun = new Set(Object.entries(suppliesBeforeRun).filter(([, quantity]) => quantity > 0).map(([id]) => id));
       const result = completeOneAdventure(state, policy, month, random, funnel, scenarios);
+      if (result.scenarioId) adventureAttempts++;
+      coinEarningOfferCount += result.coinEarningOffers;
+      coinEarningSelectionCount += result.coinEarningSelections;
+      coinEarningPaymentCount += result.coinEarningPayments;
+      purchaseRouteOptionCount += result.purchaseRouteOptions;
+      affordablePurchaseOfferCount += result.affordablePurchaseOffers;
+      purchaseSelectionCount += result.purchaseSelections;
+      completedPurchaseCount += result.completedPurchases;
       if (result.scenarioId && constructionBatchIds.has(result.scenarioId) && batchLedger) {
         const entry=batchLedger[result.scenarioId] ??= {selected:0,gearOffer:0,gearGranted:0,encountered:0};
         entry.encountered=(entry.encountered??0)+1;
@@ -958,6 +1030,16 @@ function simulate(policy: Policy, month: number, travelers = SAMPLE_SIZE, funnel
           row.money.push(char.money);
           row.coinsEarnedTotal.push(earnedCoins);
           row.coinsSpentTotal.push(spentCoins);
+          (row.adventureAttempts ??= []).push(adventureAttempts);
+          row.coinEarningOffers = (row.coinEarningOffers ?? 0) + coinEarningOfferCount;
+          row.coinEarningSelections = (row.coinEarningSelections ?? 0) + coinEarningSelectionCount;
+          row.coinEarningPayments = (row.coinEarningPayments ?? 0) + coinEarningPaymentCount;
+          row.purchaseRouteOptions = (row.purchaseRouteOptions ?? 0) + purchaseRouteOptionCount;
+          row.affordablePurchaseOffers = (row.affordablePurchaseOffers ?? 0) + affordablePurchaseOfferCount;
+          row.purchaseSelections = (row.purchaseSelections ?? 0) + purchaseSelectionCount;
+          row.completedPurchases = (row.completedPurchases ?? 0) + completedPurchaseCount;
+          row.coinEarningOfferTravelers = (row.coinEarningOfferTravelers ?? 0) + Number(coinEarningOfferCount > 0);
+          row.purchaseOptionTravelers = (row.purchaseOptionTravelers ?? 0) + Number(purchaseRouteOptionCount > 0);
           row.knowledge.push(char.knowledge.length);
           row.lore.push(char.lore.length);
           row.continuityProfiles?.push([
@@ -1302,6 +1384,32 @@ describe('route-aware reward realization audit', () => {
       policy, ...compactMilestoneMetrics(reports.filter((row) => row.policy === policy), month, milestone),
     }))));
     console.log('REWARD_DROUGHT_MILESTONES', JSON.stringify(droughtMilestones));
+    const phase3OpportunityMetrics = [7, 10].flatMap((month) => POLICIES.flatMap((policy) => MILESTONES.map((milestone) => {
+      const row = reports.find((entry) => entry.month === month && entry.policy === policy && entry.milestone === milestone)!;
+      const reached = row.reached;
+      return {
+        policy, month, milestone, starting: simulationSampleSize, reached, deathsBefore: row.deaths,
+        censoredBeforeMilestone: Math.max(0, simulationSampleSize - reached - row.deaths),
+        medianAttemptsToMilestone: quantile(row.adventureAttempts ?? [], .5), p90AttemptsToMilestone: quantile(row.adventureAttempts ?? [], .9),
+        gearOfferTravelerPct: percent(row.gearOfferTravelers, reached),
+        everOwnedGearPct: percent(row.everOwnedGearTravelers, reached),
+        currentGearPct: percent(row.gear1plus, reached),
+        earningOfferTravelerPct: percent(row.coinEarningOfferTravelers ?? 0, reached),
+        earningOffersPerTraveler: +((row.coinEarningOffers ?? 0) / Math.max(1, reached)).toFixed(2),
+        earningSelectionsPerTraveler: +((row.coinEarningSelections ?? 0) / Math.max(1, reached)).toFixed(2),
+        paymentsReceivedPerTraveler: +((row.coinEarningPayments ?? 0) / Math.max(1, reached)).toFixed(2),
+        purchaseOptionTravelerPct: percent(row.purchaseOptionTravelers ?? 0, reached),
+        purchaseRouteOptionsPerTraveler: +((row.purchaseRouteOptions ?? 0) / Math.max(1, reached)).toFixed(2),
+        affordablePurchaseOptionsPerTraveler: +((row.affordablePurchaseOffers ?? 0) / Math.max(1, reached)).toFixed(2),
+        purchasesSelectedPerTraveler: +((row.purchaseSelections ?? 0) / Math.max(1, reached)).toFixed(2),
+        purchasesCompletedPerTraveler: +((row.completedPurchases ?? 0) / Math.max(1, reached)).toFixed(2),
+        purchaseConversionPct: percent(row.completedPurchases ?? 0, row.purchaseSelections ?? 0),
+        medianCoinsEarned: quantile(row.coinsEarnedTotal, .5),
+        medianCoinsSpent: quantile(row.coinsSpentTotal, .5),
+        medianCurrentBalance: quantile(row.money, .5),
+      };
+    })));
+    console.log('PHASE3_ECONOMY_FUNNEL', JSON.stringify(phase3OpportunityMetrics));
     const pooledDrought = [7, 10].flatMap((month) => MILESTONES.map((milestone) => {
       const cohort = reports.filter((row) => row.month === month && row.milestone === milestone);
       const sum = (field: keyof Snapshot) => cohort.reduce((total, row) => total + (row[field] as number), 0);
@@ -1815,8 +1923,10 @@ describe('route-aware reward realization audit', () => {
     });
     console.log('SUPPLY_ACQUISITION_UTILITY_MATRIX', JSON.stringify(allSupplyMatrix));
     console.log('MONEY_EFFECT_AUDIT', JSON.stringify(moneyAudit()));
-    expect(reports).toHaveLength(40);
-    expect(reports.every((row) => row.reached > 0)).toBe(true);
+    expect(reports).toHaveLength(POLICIES.length * 2 * MILESTONES.length);
+    if (simulationSampleSize >= 10) {
+      expect(reports.filter((row) => row.milestone <= TRAVELER_COMPLETION_LIMIT).every((row) => row.reached > 0)).toBe(true);
+    }
     expect(Object.keys(ITEMS).length).toBeGreaterThan(0);
   }, 600_000);
 });
