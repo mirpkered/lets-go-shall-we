@@ -125,4 +125,25 @@ These are proposed player tests, not completed human tests.
 
 ## Validation and publication record
 
-Preflight source and production identity, protected merge details, full validation, artifact verification, publisher run, Pages deployment, live production/QA fingerprints, final main SHA, and final worktree state will be recorded after those stages actually complete. No arbitrary local build is eligible for publication. Release must use `docs/RELEASE-OPERATIONS.md` and the exact successful push-triggered validation artifact.
+### Protected merge and validation
+
+- The implementation PR was [#24](https://github.com/mirpkered/lets-go-shall-we/pull/24), merged normally on December 3, 2026.
+- Reviewed implementation: `b9ee5448b70cb221ca1e3810ca6e85e24f152ce8`; merge commit and exact implementation release source: `14df1de120517beed081e2c4cc6d8dbe7545b74f`.
+- Required PR validation: [run 47209899506](https://github.com/mirpkered/lets-go-shall-we/actions/runs/47209899506), `pull_request`, successful against the exact PR head.
+- Exact-main validation: [run 47210960109](https://github.com/mirpkered/lets-go-shall-we/actions/runs/47210960109), `push` to `main`, successful against merge commit `14df1de120517beed081e2c4cc6d8dbe7545b74f`. It ran release-tool tests, weekly automation checks, RC12, the full Vitest suite, TypeScript/production build, manifest creation, and artifact upload.
+- The exact run uploaded unexpired artifact `lgsw-release-dist` (artifact ID `15777521487`). No local rebuild or PR artifact was substituted.
+- Local checks before merge: `npm ci`; focused continuity/knowledge/contact tests (4 files / 26 tests); release tools (9); weekly automation (9); RC12 (144 assignments / 124 Adventures / 0 open); full Vitest suite (140 files / 2,694 tests); TypeScript and production build; `git diff --check`.
+
+### Verified publication and live evidence
+
+- [Publisher run 47212210163](https://github.com/mirpkered/lets-go-shall-we/actions/runs/47212210163) completed successfully using exact successful main validation run `47210960109` and source `14df1de120517beed081e2c4cc6d8dbe7545b74f`.
+- The publisher verified and deployed the production artifact through the existing Phase 1 mechanism. No Pages build-API fallback was needed.
+- The production `release-manifest.json` identifies channel `production`, source SHA `14df1de120517beed081e2c4cc6d8dbe7545b74f`, source tree `eed540f70e3b80d60579258429541ee53cc095e8`, `dirty: false`, registry count `907`, base path `/lets-go-shall-we/`, and validation run `47210960109`.
+- Manifest SHA-256: `9f0ad74d153628da89fa72b6b0176b3d6e53f3d16684b6f5ae07d23c1e4c06cb`.
+- Published JavaScript `assets/index-DD5aIRP5.js`: 4,227,132 bytes, SHA-256 `7cbe4a965a5bdf2d7538dc4c8b1e989e20d94b37c9e753d5107d83d5128686de`.
+- Published CSS `assets/index-D5NriGc1.css`: 34,264 bytes, SHA-256 `1fc5610886467b3f4f888ee4dc6068acd163a7f2dd0c12ffc3fa59d535bd6a7d`.
+- Published build identity `lgsw-build-identity.json`: SHA-256 `f8cf884b948f3bf578128afba10a468b7e556d23ed9396a322c708044e59766a`; it reports production channel, the source/tree above, clean build, 907 Adventures, and workflow run `47210960109`.
+- Normal `gh-pages` commit: `f1a9ec15e9a5927a8cfff1abf74f3007639f67dc`. Matching [Pages deployment run 47212282281](https://github.com/mirpkered/lets-go-shall-we/actions/runs/47212282281) succeeded.
+- Publisher live verification passed for [production](https://mirpkered.github.io/lets-go-shall-we/) and [QA](https://mirpkered.github.io/lets-go-shall-we/?qa=1): both rendered, each reported zero browser console errors, and the live manifest/build identity matched the exact source and 907-Adventure registry. No real player save was used.
+
+The implementation release was therefore deployed and live-verified. This record was completed in a documentation-only follow-up; it does not change gameplay assets or the deployed game. Automated release Chromium checks are not human playtesting, full route traversal, mobile viewport coverage, or real iPhone/Safari verification. The two save-dependent Gear applications and the existing Favor chain still need human assessment for clarity and perceived value. No arbitrary local build is eligible for publication; subsequent gameplay releases must continue to follow `docs/RELEASE-OPERATIONS.md` and use the exact successful push-triggered validation artifact.
