@@ -42,7 +42,7 @@ The Phase 1B record describes an earlier point-in-time publication blocker. The 
 - Added [Weekly Automation Operations](WEEKLY-AUTOMATION-OPERATIONS.md), the authoritative reusable run contract, state model, duplicate/recovery policy, release gates, reporting requirements, and exact proposed recurring prompt.
 - Kept scheduler state unchanged. No competing writer or one-off rehearsal task was created.
 - No Adventure, game code, save schema, selector, economy, Gear capacity, workflow, credential, or player save was changed.
-- No automation test code was added because no executable automation or lock implementation could be bound to the actual scheduler in this environment. Repository contract documentation is not presented as a tested lock or runtime.
+- The initial documentation-only PR #20 did not add lock code because it could not be bound to the actual scheduler. The follow-up implementation status is recorded below; neither implementation code nor passing fixture tests proves live scheduler integration.
 
 ## Validation of this documentation-only change
 
@@ -60,17 +60,25 @@ No test in this run establishes scheduled invocation, environment association, a
 
 In the supported ChatGPT/Codex Scheduled interface, inspect the existing **Weekly Scenario Batch** task and choose an execution target that can reach the canonical Git repository. The currently listed local project is only the non-Git ChatGPT mirror; the Codex Cloud environment has no attached repository. If selecting local project execution, first register the canonical checkout as a Git project and explicitly keep the machine awake with the desktop app running. If cloud execution is offered, attach `mirpkered/lets-go-shall-we`, install from its lockfile in the Node 22 environment, verify an unattended GitHub credential and workflow access, and run the controlled production-neutral rehearsal before changing the weekly task. Retain the planning-only recurrence until the replacement has completed that rehearsal. Do not create a second active content writer.
 
-Before production writing is enabled, also implement and test an atomic durable exclusion claim and prove that the actual scheduled execution can acquire/release it and preserve its run record across an interrupted invocation. A branch, task prompt, or passing fixture test alone is not proof of the live scheduler integration.
+Before production writing is enabled, prove that the actual scheduled execution can acquire, advance, recover, and release the repository claim; verify it has canonical repository write access; and demonstrate a durable run record across an interrupted invocation. A branch, task prompt, or passing fixture test alone is not proof of live scheduler integration.
 
 ## Not performed
 
 - No scheduler edit, pause, disable, replacement, or recurrence change.
 - No scheduled invocation or unattended rehearsal.
 - No scenario authoring or weekly backfill.
-- No phase-2 automation code, lock, or GitHub Actions changes.
+- At the initial Phase 2 contract commit, no automation code, lock, or GitHub Actions changes had been made. A later follow-up branch adds a repository-side lock and CI test hook; it does not change the scheduler.
 - No Phase 3 work.
 - No gameplay deployment; changes in this setup are documentation-only.
 
 ## Readiness verdict
 
 The canonical weekly operating contract is now available, and Phase 1 release safeguards remain verified. However, a supported scheduler bound to an executable canonical-repository environment, its unattended authentication, durable atomic claim, and a real scheduled rehearsal are not verified. The December 6 production content run must remain planning-only until those gates are completed through supported controls.
+
+## Follow-up implementation — December 3, 2026
+
+On a separate worktree from the then-current `origin/main` (`62178b2fbf377261a2669900e33c0d2c3d19e783`), branch `codex/phase-2-weekly-lock-20261203` adds `scripts/weekly-automation-state.mjs`. It stores one durable cycle record on `codex/weekly-automation-state`, outside `main`, and uses normal Git fast-forward ref updates as an atomic claim/transition mechanism. It captures the fresh main SHA, cycle, run ID, environment, timestamps, stage, recovery evidence, PR/release metadata and result. It rejects noncanonical origins, duplicate active claims, unfinished prior cycles, invalid transitions, false completion before live verification, and stale recovery without explicit evidence. It never force-pushes.
+
+Focused coverage is in `scripts/weekly-automation-state.nodecheck.mjs` and is wired as `npm run test:weekly-automation` in the required `LGSW Validation` workflow. Tests use disposable local bare Git repositories, including two competing pushes, and exercise cycle identity/timezone conversion, recovery, state ownership, no-op behavior, origin validation, lifecycle order, and completion gating. The final focused run passed 9/9 tests on Node 22/npm 10. In the same follow-up, `npm run test:release-tools` passed 9/9; RC12 passed with 144 assignments across 124 Adventures and no open assignments; `node scripts/validate-deep-dive-ledger.mjs` passed with 422 findings, 412 repaired, 10 healthy and zero open; the full Vitest suite passed 139 files / 2,687 tests; and TypeScript plus the production build passed with the existing large-bundle warning. The final lock-only origin/push-url guard was then covered by the final 9/9 focused run; the required GitHub PR validation remains the exact-final-revision release gate. This proves the fixture's Git ref compare-and-set behavior only. It does not verify GitHub-hosted concurrent writes, scheduled authentication, scheduled environment association, recovery after a real scheduler interruption, protected merge from the scheduled identity, or unattended publication.
+
+At the time of this follow-up, the implementation was on an unmerged feature branch. No scheduler configuration was changed or rehearsed. No scenario or gameplay code was added. The December 6 content cycle remains **HOLD** until the existing task can be inspected and safely bound to an execution-capable canonical repository environment, then an actual scheduled production-neutral rehearsal passes.
