@@ -78,6 +78,43 @@ describe('November 8 weekly backlog batch', () => {
     expect(open.character?.historyFlags).not.toContain('recorded_counted_noticeboard_site_vote');
   });
 
+  it('develops the race differently for a fair restart, a recorded early start, and no official result', () => {
+    const scenario = byId('the-bell-before-the-flag');
+    expect(Object.keys(scenario.scenes)).toEqual([
+      'line', 'starter', 'echo', 'accounts', 'lineCheck', 'decision', 'restarted', 'keptStart', 'uncertain',
+    ]);
+
+    const reachDecision = () => {
+      let state = start(scenario);
+      state = choose(state, scenario, scenario.scenes.line.choices.find(choice => choice.id === 'askRunners')!, () => 0);
+      state = choose(state, scenario, scenario.scenes.accounts.choices.find(choice => choice.id === 'goToDecision')!, () => 0);
+      return state;
+    };
+    const decide = (id: string) => {
+      const state = reachDecision();
+      return choose(state, scenario, scenario.scenes.decision.choices.find(choice => choice.id === id)!, () => 0);
+    };
+
+    const restarted = decide('restart');
+    const firstMovement = decide('acceptStart');
+    const uncertain = decide('recordUncertain');
+
+    expect(restarted.run?.sceneId).toBe('restarted');
+    expect(scenario.scenes.restarted.text).toContain('Len reaches the tape');
+    expect(scenario.scenes.restarted.text).toContain('Mara accepts the recorded finish');
+    expect(firstMovement.run?.sceneId).toBe('keptStart');
+    expect(scenario.scenes.keptStart.text).toContain('Mara reaches the tape first');
+    expect(scenario.scenes.keptStart.text).toContain('Len asks for the signal order');
+    expect(uncertain.run?.sceneId).toBe('uncertain');
+    expect(scenario.scenes.uncertain.text).toContain('no official result');
+    expect(scenario.scenes.uncertain.text).toContain('ribbon stays with the organizer');
+
+    expect(restarted.character?.historyFlags).toEqual(firstMovement.character?.historyFlags);
+    expect(restarted.character?.historyFlags).toEqual(uncertain.character?.historyFlags);
+    expect(restarted.character?.money).toBe(firstMovement.character?.money);
+    expect(restarted.character?.money).toBe(uncertain.character?.money);
+  });
+
   it('keeps the understudy’s own ending distinct from the written page', () => {
     const scenario = byId('the-line-left-for-the-understudy');
     let state = start(scenario);
