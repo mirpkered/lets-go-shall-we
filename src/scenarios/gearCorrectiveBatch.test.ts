@@ -220,7 +220,7 @@ describe('corrective Gear Adventure batch', () => {
   });
 
   it('preserves the resolved Gear reward through save and reload before placement', () => {
-    const storage = { value: '', setItem(_key: string, value: string) { this.value = value; }, getItem(_key: string) { return this.value; } };
+    const storage = { value: null as string | null, setItem(_key: string, value: string) { this.value = value; }, getItem(_key: string) { return this.value; } };
     let pending = start(THE_WHEEL_BEFORE_DAWN);
     pending = act(pending, THE_WHEEL_BEFORE_DAWN, 'checkPinWithWrench');
     pending = act(pending, THE_WHEEL_BEFORE_DAWN, 'coolAndInspect');

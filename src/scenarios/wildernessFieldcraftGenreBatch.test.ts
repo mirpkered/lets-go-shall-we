@@ -101,7 +101,7 @@ describe('Gear Expansion Genre Batch 7 — Wilderness Work / Fieldcraft', () => 
     expect(state.run?.inventory).toContain('foldingFieldSpade');
     state = openRewardResolution(state);
     expect(state.run?.rewardPendingItems).toContain('foldingFieldSpade');
-    const storage = { value: '', setItem(_key: string, value: string) { this.value = value; }, getItem(_key: string) { return this.value; } };
+    const storage = { value: null as string | null, setItem(_key: string, value: string) { this.value = value; }, getItem(_key: string) { return this.value; } };
     saveGame(state, storage as never);
     state = loadSave(storage as never);
     expect(state.run?.scenarioId).toBe(scenario.id);

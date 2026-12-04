@@ -118,7 +118,7 @@ describe('RC03 C3 compensation and accounting repairs', () => {
     paid = act(paid, adventure, 'askSource');
     expect(paid.character?.money).toBe(3);
     expect(sceneText(adventure.scenes.mediumConfront, paid)).toMatch(/return the one-coin reading fee now/i);
-    const storage = { value: '', setItem(_key: string, value: string) { this.value = value; }, getItem(_key: string) { return this.value; } };
+    const storage = { value: null as string | null, setItem(_key: string, value: string) { this.value = value; }, getItem(_key: string) { return this.value; } };
     saveGame(paid, storage as never);
     paid = loadSave(storage as never);
     expect(paid.character?.money).toBe(3);

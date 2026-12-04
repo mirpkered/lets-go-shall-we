@@ -125,7 +125,7 @@ describe('Pass C2 compensation accounting', () => {
     expect(results.some(({ run }) => run?.sceneId === 'delayedRescueEnding')).toBe(true);
 
     const safe = results.find(({ run }) => run?.sceneId === 'safeEnding')!;
-    let serialized = '';
+    let serialized: string | null = null;
     saveGame(safe, { setItem: (_key, value) => { serialized = value; } });
     const reloaded = loadSave({ getItem: () => serialized });
     expect(reloaded.character?.money).toBe(12);

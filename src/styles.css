@@ -45,6 +45,34 @@ h1,h2 { font-family:'IM Fell English', Georgia, serif; font-weight:400; }
 @media (prefers-reduced-motion: reduce) {
   .masthead[data-qa-hold='true']::after { transition:none; }
 }
+
+/* Save recovery is deliberately quiet during play and unmistakable when saving is blocked. */
+.save-tools-link { min-height:2.65rem; padding:.35rem .65rem; border:1px solid #51442f; border-radius:.45rem; background:#201c15; color:#e4d8c1; font:inherit; cursor:pointer; }
+.save-tools-link:focus-visible,.save-import-area :focus-visible,.recovery-screen button:focus-visible { outline:3px solid #d7b46d; outline-offset:3px; }
+.save-management-screen,.recovery-screen { min-height:100vh; min-height:100dvh; display:grid; align-content:start; justify-items:center; padding:max(1rem,env(safe-area-inset-top)) max(1rem,env(safe-area-inset-right)) max(1rem,env(safe-area-inset-bottom)) max(1rem,env(safe-area-inset-left)); }
+.save-management,.recovery-screen .resume-card { width:min(100%,36rem); margin:auto; }
+.save-management h1,.recovery-screen h1 { margin:.4rem 0 .8rem; }
+.save-management p,.recovery-screen p { line-height:1.5; }
+.save-preview,.save-import-area { display:grid; gap:.5rem; margin:1rem 0; padding:1rem; border:1px solid #51442f; border-radius:.55rem; background:#171511; }
+.save-preview h2,.save-import-area h2 { margin:0; font-size:1.05rem; color:#d7b46d; }
+.save-preview p,.save-import-area p { margin:.2rem 0; overflow-wrap:anywhere; }
+.save-import-area input[type="file"] { max-width:100%; min-height:2.8rem; color:#e4d8c1; }
+.file-picker-label { display:inline-flex; align-items:center; justify-content:center; width:fit-content; min-height:2.8rem; padding:.55rem .85rem; border:1px solid #80663b; border-radius:.45rem; background:#282115; color:#f0e5d0; font-weight:700; cursor:pointer; }
+.save-management button,.recovery-screen button { min-height:2.8rem; padding:.55rem .8rem; font:inherit; }
+.save-notice,.save-note { padding:.65rem; border-left:3px solid #d7b46d; background:#211d15; color:#e8dcc6; }
+.save-pending-overlay { position:fixed; z-index:10000; inset:0; display:grid; place-items:center; padding:1.2rem; background:#0c0b09dd; color:#f1e5ce; font-size:1.05rem; font-weight:700; text-align:center; }
+.recovery-screen .resume-card[role="alert"] { border-color:#8e7448; }
+.recovery-screen .fine-print { margin-top:1.2rem; font-size:.85rem; color:#bdb19b; }
+@media (max-width:559px) {
+  .app-shell footer { flex-wrap:wrap; justify-content:center; gap:.4rem .65rem; }
+  .save-tools-link { min-height:2.75rem; }
+}
+@media (max-width:370px) {
+  .save-management-screen,.recovery-screen { padding-inline:.65rem; }
+  .save-preview,.save-import-area { padding:.75rem; }
+  .save-management .stack,.recovery-screen .stack { align-items:stretch; }
+  .save-management .stack button,.recovery-screen .stack button { width:100%; }
+}
 .brand-mark { width:3.25rem; aspect-ratio:1; display:grid; place-items:center; border:1px solid #8c6a32; color:#d7b46d; font:1.1rem 'IM Fell English',serif; transform:rotate(-3deg); box-shadow:inset 0 0 0 4px #14120f, inset 0 0 0 5px #6d542d; }
 .masthead h1 { font-size:clamp(2.55rem,12vw,4rem); line-height:.82; margin:.35rem 0 0; letter-spacing:-.025em; }
 .masthead h1 em { color:#cba55f; font-weight:400; }

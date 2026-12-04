@@ -62,6 +62,15 @@ jobs:
           npm run release:manifest -- --dist dist --channel "$LGSW_BUILD_CHANNEL" --run-id "$GITHUB_RUN_ID" --workflow-name "LGSW Validation" --expected-source-sha "$GITHUB_SHA"
           npm run release:verify -- --dist dist --channel "$LGSW_BUILD_CHANNEL" --expected-source-sha "$GITHUB_SHA"
 
+      - name: Set up isolated Chromium persistence checks
+        id: chrome
+        uses: browser-actions/setup-chrome@48ad923757ca74d66703209fe939badbdf80f2f4 # v2.2.0
+
+      - name: Exercise real save, recovery, import and QA flows
+        env:
+          CHROME_BIN: ${{ steps.chrome.outputs.chrome-path }}
+        run: npm run test:save-recovery:browser -- --dist dist --chrome "$CHROME_BIN"
+
       - name: Report validation evidence
         if: always()
         shell: bash

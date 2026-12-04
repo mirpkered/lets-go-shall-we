@@ -89,7 +89,7 @@ describe('Gear Expansion Genre Batch 8 — Expedition Logistics / Supply / Stagi
     let cached = fresh(scenario);
     cached = take(cached, scenario, 'string', 'leaveBedding');
     expect(cached.run?.flags).toContain('fourth_mule_bedding_cached');
-    const storage = { value: '', setItem(_key: string, value: string) { this.value = value; }, getItem(_key: string) { return this.value; } };
+    const storage = { value: null as string | null, setItem(_key: string, value: string) { this.value = value; }, getItem(_key: string) { return this.value; } };
     saveGame(cached, storage as never);
     cached = loadSave(storage as never);
     cached = take(cached, scenario, 'camp', 'useBlanket');
@@ -131,7 +131,7 @@ describe('Gear Expansion Genre Batch 8 — Expedition Logistics / Supply / Stagi
     found = take(found, scenario, 'camp', 'followPrint');
     expect(found.run?.flags).toContain('resupply_followed_crew');
     expect(sceneText(scenario.scenes.tracks, found)).toMatch(/following the uphill print brings you to two workers/i);
-    const storage = { value: '', setItem(_key: string, value: string) { this.value = value; }, getItem(_key: string) { return this.value; } };
+    const storage = { value: null as string | null, setItem(_key: string, value: string) { this.value = value; }, getItem(_key: string) { return this.value; } };
     saveGame(found, storage as never);
     found = loadSave(storage as never);
     expect(meets(scenario.scenes.tracks.choices.find(({ id }) => id === 'carryEssentials')?.requirements, found)).toBe(true);
@@ -178,7 +178,7 @@ describe('Gear Expansion Genre Batch 8 — Expedition Logistics / Supply / Stagi
     state = take(state, scenario, 'complete', 'scale');
     state = openRewardResolution(state);
     expect(state.run?.rewardPendingItems).toContain('cargoBalanceScale');
-    const storage = { value: '', setItem(_key: string, value: string) { this.value = value; }, getItem(_key: string) { return this.value; } };
+    const storage = { value: null as string | null, setItem(_key: string, value: string) { this.value = value; }, getItem(_key: string) { return this.value; } };
     saveGame(state, storage as never);
     state = loadSave(storage as never);
     expect(state.run?.scenarioId).toBe(scenario.id);
@@ -268,7 +268,7 @@ describe('Gear Expansion Genre Batch 8 — Expedition Logistics / Supply / Stagi
     used = take(used, scenario, 'cache', 'takeWhatRemains');
     used = take(used, scenario, 'shortage', 'follow');
     expect(used.run?.flags).toContain('cache_resealed');
-    const cacheStorage = { value: '', setItem(_key: string, value: string) { this.value = value; }, getItem(_key: string) { return this.value; } };
+    const cacheStorage = { value: null as string | null, setItem(_key: string, value: string) { this.value = value; }, getItem(_key: string) { return this.value; } };
     saveGame(used, cacheStorage as never);
     used = loadSave(cacheStorage as never);
     expect(used.run?.sceneId).toBe('paid');
@@ -340,7 +340,7 @@ describe('Gear Expansion Genre Batch 8 — Expedition Logistics / Supply / Stagi
     const moneyBeforeNoResupply = rationOnly.character?.money;
     expect(sceneText(scenario.scenes.paid, rationOnly)).toMatch(/no runner or farm resupply has arrived/i);
     expect(scenario.scenes.paid.choices.filter((choice) => meets(choice.requirements, rationOnly)).map(({ id }) => id)).toEqual(['closeRationPlan']);
-    const storage = { value: '', setItem(_key: string, value: string) { this.value = value; }, getItem(_key: string) { return this.value; } };
+    const storage = { value: null as string | null, setItem(_key: string, value: string) { this.value = value; }, getItem(_key: string) { return this.value; } };
     saveGame(rationOnly, storage as never);
     rationOnly = loadSave(storage as never);
     expect(scenario.scenes.paid.choices.filter((choice) => meets(choice.requirements, rationOnly)).map(({ id }) => id)).toEqual(['closeRationPlan']);

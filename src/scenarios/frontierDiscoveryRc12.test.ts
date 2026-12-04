@@ -21,7 +21,7 @@ function act(state: SaveData, sceneId: string, choiceId: string, roll = 0): Save
 }
 
 function resume(state: SaveData): SaveData {
-  let serialized = '';
+  let serialized: string | null = null;
   const storage = { setItem: (_key: string, value: string) => { serialized = value; }, getItem: () => serialized };
   saveGame(state, storage);
   return loadSave(storage);

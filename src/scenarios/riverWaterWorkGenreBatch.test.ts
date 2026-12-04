@@ -51,7 +51,7 @@ describe('Gear Expansion Genre Batch 10 — River / Ferry / Water Work', () => {
     expect(sceneText(mill.scenes.paid, moved)).toMatch(/grate is cleared and the water level eases/i);
 
     let observed = chooseAt(fresh(mill), mill, 'mark', 'observe');
-    const storage = { value: '', setItem(_key: string, value: string) { this.value = value; }, getItem(_key: string) { return this.value; } };
+    const storage = { value: null as string | null, setItem(_key: string, value: string) { this.value = value; }, getItem(_key: string) { return this.value; } };
     saveGame(observed, storage as never);
     observed = loadSave(storage as never);
     expect(observed.run?.flags).toContain('mill_gate_watched');
@@ -92,7 +92,7 @@ describe('Gear Expansion Genre Batch 10 — River / Ferry / Water Work', () => {
     probedStart.run!.inventory.push('collapsibleSoundingRod');
     let probed = chooseAt(probedStart, bridge, 'bridge', 'probe');
     expect(probed.run?.flags).toContain('bridge_timber_probed');
-    const storage = { value: '', setItem(_key: string, value: string) { this.value = value; }, getItem(_key: string) { return this.value; } };
+    const storage = { value: null as string | null, setItem(_key: string, value: string) { this.value = value; }, getItem(_key: string) { return this.value; } };
     saveGame(probed, storage as never);
     probed = loadSave(storage as never);
     expect(sceneText(bridge.scenes.hazard, probed)).toMatch(/usable rod catches a broken timber just below the near arch/i);
@@ -105,7 +105,7 @@ describe('Gear Expansion Genre Batch 10 — River / Ferry / Water Work', () => {
 
     let moved = chooseAt(fresh(cotter), cotter, 'barge', 'move');
     expect(moved.run?.flags).toContain('cotter_lighter_moved');
-    const storage = { value: '', setItem(_key: string, value: string) { this.value = value; }, getItem(_key: string) { return this.value; } };
+    const storage = { value: null as string | null, setItem(_key: string, value: string) { this.value = value; }, getItem(_key: string) { return this.value; } };
     saveGame(moved, storage as never);
     moved = loadSave(storage as never);
     expect(sceneText(cotter.scenes.line, moved)).toMatch(/lighter has been moved clear/i);
@@ -125,7 +125,7 @@ describe('Gear Expansion Genre Batch 10 — River / Ferry / Water Work', () => {
     ropeStart.run!.inventory.push('travelRope');
     let secured = chooseAt(ropeStart, cotter, 'barge', 'rope');
     expect(secured.run?.flags).toContain('cotter_second_line_set');
-    const securedStorage = { value: '', setItem(_key: string, value: string) { this.value = value; }, getItem(_key: string) { return this.value; } };
+    const securedStorage = { value: null as string | null, setItem(_key: string, value: string) { this.value = value; }, getItem(_key: string) { return this.value; } };
     saveGame(secured, securedStorage as never);
     secured = loadSave(securedStorage as never);
     expect(secured.run?.flags).toContain('cotter_second_line_set');
@@ -198,7 +198,7 @@ describe('Gear Expansion Genre Batch 10 — River / Ferry / Water Work', () => {
 
     let signaled = fresh(ferry);
     signaled = chooseAt(signaled, ferry, 'ferry', 'signal');
-    const storage = { value: '', setItem(_key: string, value: string) { this.value = value; }, getItem(_key: string) { return this.value; } };
+    const storage = { value: null as string | null, setItem(_key: string, value: string) { this.value = value; }, getItem(_key: string) { return this.value; } };
     saveGame(signaled, storage as never);
     signaled = loadSave(storage as never);
     const responseText = sceneText(ferry.scenes.slack, signaled);

@@ -12,6 +12,7 @@
     "build": "tsc && vite build",
     "preview": "vite preview --host 0.0.0.0",
     "test": "vitest run",
+    "test:save-recovery:browser": "node scripts/save-recovery-browser.nodecheck.mjs",
     "test:release-tools": "node --test scripts/release-tools.nodecheck.mjs",
     "test:weekly-automation": "node --test scripts/weekly-automation-state.nodecheck.mjs",
     "validate:rc12": "node scripts/validate-rc12-verification-ledger.mjs",

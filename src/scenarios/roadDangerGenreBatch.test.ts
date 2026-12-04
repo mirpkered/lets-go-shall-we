@@ -105,7 +105,7 @@ describe('Road Danger / Highwaymen genre batch', () => {
     let state = act(reachSettlement(scenario), scenario, 'acceptGear');
     state = openRewardResolution(state);
     const item = state.run?.rewardPendingItems?.[0];
-    const storage = { value: '', setItem(_key: string, value: string) { this.value = value; }, getItem(_key: string) { return this.value; } };
+    const storage = { value: null as string | null, setItem(_key: string, value: string) { this.value = value; }, getItem(_key: string) { return this.value; } };
     saveGame(state, storage as never);
     const reloaded = loadSave(storage as never);
     expect(reloaded.run?.scenarioId).toBe(scenario.id);

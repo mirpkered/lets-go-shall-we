@@ -57,3 +57,8 @@ jobs:
           CHROME_BIN: ${{ steps.chrome.outputs.chrome-path }}
           VALIDATION_RUN_ID: ${{ inputs.validation_run_id }}
         run: npm run release:publish -- --artifact-dir dist --source-sha "$LGSW_SOURCE_SHA" --validation-run-id "$VALIDATION_RUN_ID" --chrome "$CHROME_BIN"
+
+      - name: Exercise isolated live save and recovery flows
+        env:
+          CHROME_BIN: ${{ steps.chrome.outputs.chrome-path }}
+        run: npm run test:save-recovery:browser -- --base-url https://mirpkered.github.io/lets-go-shall-we/ --chrome "$CHROME_BIN"

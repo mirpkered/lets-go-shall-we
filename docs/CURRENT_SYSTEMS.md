@@ -64,7 +64,7 @@ Major represented content families include commerce and property; community/dome
 | Presentation-only device preference | Last Home background ID; normal and QA preview histories use separate keys. It is not part of the traveler save and is not reset by character lifecycle changes. |
 | World-public / shared | No shared story-world state. If separately deployed and configured, the optional counter exposes only one anonymous aggregate completion total. |
 
-QA state uses a separate local-storage key; QA activity is isolated from the normal save. Legacy category/replay histories default safely when absent, and active runs receive targeted migrations rather than a blanket save reset.
+QA state uses separate primary, recovery-backup, raw-recovery, and home-scene keys; QA activity is isolated from the normal save. Save loading distinguishes missing, valid, migrated, malformed, invalid, unsupported, recoverable, and storage-unavailable results. Failed loads cannot authorize ordinary autosaving. A verified whole-save predecessor, raw-data export, explicit restore/import confirmation, and stale-tab conflict screen are implemented without changing SaveData version 1. See the canonical [Save and Recovery contract](SAVE-RECOVERY.md) and the Phase 7 implementation report. Legacy category/replay histories default safely when absent, and active runs receive targeted migrations rather than a blanket save reset.
 
 ## Home Screen backgrounds
 

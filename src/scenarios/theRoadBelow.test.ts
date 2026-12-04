@@ -222,7 +222,7 @@ describe('The Road Below', () => {
     expect(state.run?.sceneId).toBe('personLeftEnding');
     expect(state.run?.flags).not.toContain('roadWarned');
 
-    let serialized = '';
+    let serialized: string | null = null;
     const storage = { setItem: (_key: string, value: string) => { serialized = value; }, getItem: () => serialized };
     saveGame(state, storage);
     state = loadSave(storage);

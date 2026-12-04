@@ -128,7 +128,7 @@ describe('survival and expedition adventure batch', () => {
 
     let signaled = act(start(THE_PASS_BEFORE_SNOW, ['trailWhistle']), THE_PASS_BEFORE_SNOW, 'surveyShelter', 'pressPassSaddle', 0.999999);
     signaled = act(signaled, THE_PASS_BEFORE_SNOW, 'passWhiteout', 'signalPassParty');
-    const passStorage = { value: '', setItem(_key: string, value: string) { this.value = value; }, getItem(_key: string) { return this.value; } };
+    const passStorage = { value: null as string | null, setItem(_key: string, value: string) { this.value = value; }, getItem(_key: string) { return this.value; } };
     saveGame(signaled, passStorage);
     expect(sceneText(THE_PASS_BEFORE_SNOW.scenes.passRescue, loadSave(passStorage))).toMatch(/your signal is answered/i);
 
@@ -138,7 +138,7 @@ describe('survival and expedition adventure batch', () => {
     expect(sceneText(ACROSS_THE_FLOODPLAIN.scenes.floodRescue, guarded)).not.toMatch(/after your signal/i);
 
     let called = act(splitFlood(), ACROSS_THE_FLOODPLAIN, 'floodSplit', 'leaveFloodNow');
-    const floodStorage = { value: '', setItem(_key: string, value: string) { this.value = value; }, getItem(_key: string) { return this.value; } };
+    const floodStorage = { value: null as string | null, setItem(_key: string, value: string) { this.value = value; }, getItem(_key: string) { return this.value; } };
     saveGame(called, floodStorage);
     expect(sceneText(ACROSS_THE_FLOODPLAIN.scenes.floodRescue, loadSave(floodStorage))).toMatch(/after your signal/i);
   });
@@ -154,7 +154,7 @@ describe('survival and expedition adventure batch', () => {
     let marked = act(start(THE_LOST_SURVEY_PARTY), THE_LOST_SURVEY_PARTY, 'surveyTable', 'readSurveyBook');
     marked = act(marked, THE_LOST_SURVEY_PARTY, 'surveyNotebook', 'searchCreekSurvey');
     marked = act(marked, THE_LOST_SURVEY_PARTY, 'surveyCreek', 'avoidSurveyWater');
-    const storage = { value: '', getItem() { return this.value; }, setItem(_key: string, value: string) { this.value = value; } };
+    const storage = { value: null as string | null, getItem() { return this.value; }, setItem(_key: string, value: string) { this.value = value; } };
     saveGame(marked, storage);
     expect(sceneText(THE_LOST_SURVEY_PARTY.scenes.surveyDelay, loadSave(storage))).toMatch(/mark the creek/i);
     expect(sceneText(THE_LOST_SURVEY_PARTY.scenes.surveyDelay, loadSave(storage))).not.toMatch(/marks at the camp and slope/i);
@@ -167,7 +167,7 @@ describe('survival and expedition adventure batch', () => {
 
     let anchored = act(start(THE_LAST_ROPE, ['travelRope']), THE_LAST_ROPE, 'ravineLedge', 'inspectRavineAnchor');
     anchored = act(anchored, THE_LAST_ROPE, 'anchorTest', 'anchorPineRope');
-    const ropeStorage = { value: '', getItem() { return this.value; }, setItem(_key: string, value: string) { this.value = value; } };
+    const ropeStorage = { value: null as string | null, getItem() { return this.value; }, setItem(_key: string, value: string) { this.value = value; } };
     saveGame(anchored, ropeStorage);
     expect(sceneText(THE_LAST_ROPE.scenes.porterUp, loadSave(ropeStorage))).toMatch(/rope remains at the ravine/i);
 
@@ -175,7 +175,7 @@ describe('survival and expedition adventure batch', () => {
     expect(sceneText(THE_LAST_ROPE.scenes.ravineWait, fetchedCrew)).not.toMatch(/follows your call/i);
 
     const calledCrew = act(start(THE_LAST_ROPE), THE_LAST_ROPE, 'ravineLedge', 'callRavineHelp');
-    const crewStorage = { value: '', getItem() { return this.value; }, setItem(_key: string, value: string) { this.value = value; } };
+    const crewStorage = { value: null as string | null, getItem() { return this.value; }, setItem(_key: string, value: string) { this.value = value; } };
     saveGame(calledCrew, crewStorage);
     expect(sceneText(THE_LAST_ROPE.scenes.ravineWait, loadSave(crewStorage))).toMatch(/follows your call/i);
   });
@@ -277,7 +277,7 @@ describe('survival and expedition adventure batch', () => {
     let marked = act(start(THE_MARKERS_STOP, ['foldingTrailMarker']), THE_MARKERS_STOP, 'markerEnd', 'markOwnReturn');
     marked = act(marked, THE_MARKERS_STOP, 'markerMarked', 'markerMarkedWest');
     expect(sceneText(THE_MARKERS_STOP.scenes.markerWest, marked)).toMatch(/glad you left your own sign/i);
-    const markerStorage = { value: '', getItem() { return this.value; }, setItem(_key: string, value: string) { this.value = value; } };
+    const markerStorage = { value: null as string | null, getItem() { return this.value; }, setItem(_key: string, value: string) { this.value = value; } };
     saveGame(marked, markerStorage);
     expect(sceneText(THE_MARKERS_STOP.scenes.markerWest, loadSave(markerStorage))).toMatch(/glad you left your own sign/i);
     const wait = act(start(HOLD_UNTIL_MORNING), HOLD_UNTIL_MORNING, 'nightShelter', 'stayShelterNight');
@@ -295,7 +295,7 @@ describe('survival and expedition adventure batch', () => {
     cart = act(cart, THE_ICE_GIVES_WARNING, 'iceGravelRoute', 'carryCartIceBend', 0);
     expect(cart.run?.sceneId).toBe('iceFarBank');
     expect(sceneText(THE_ICE_GIVES_WARNING.scenes.iceFarBank, cart)).toMatch(/traveler reaches the far bank with the cart/i);
-    const storage = { value: '', getItem() { return this.value; }, setItem(_key: string, value: string) { this.value = value; } };
+    const storage = { value: null as string | null, getItem() { return this.value; }, setItem(_key: string, value: string) { this.value = value; } };
     saveGame(cart, storage);
     const restored = loadSave(storage);
     expect(sceneText(THE_ICE_GIVES_WARNING.scenes.iceFarBank, restored)).toMatch(/traveler reaches the far bank with the cart/i);
@@ -311,7 +311,7 @@ describe('survival and expedition adventure batch', () => {
     let left = act(start(THE_ICE_GIVES_WARNING, ['smallKnife', 'foremanMultiTool', 'steelWedge']), THE_ICE_GIVES_WARNING, 'iceWarning', 'callIceWarning');
     left = act(left, THE_ICE_GIVES_WARNING, 'iceTravelerStops', 'testIceSeam');
     left = act(left, THE_ICE_GIVES_WARNING, 'iceRead', 'leaveIceCart');
-    const leftStorage = { value: '', getItem() { return this.value; }, setItem(_key: string, value: string) { this.value = value; } };
+    const leftStorage = { value: null as string | null, getItem() { return this.value; }, setItem(_key: string, value: string) { this.value = value; } };
     saveGame(left, leftStorage);
     expect(sceneText(THE_ICE_GIVES_WARNING.scenes.iceSafeWait, loadSave(leftStorage))).toMatch(/leave the cart on the near bank/i);
 
@@ -333,7 +333,7 @@ describe('survival and expedition adventure batch', () => {
     expect(sceneText(THE_ABANDONED_CAMP.scenes.campAnswer, noCrossing)).not.toMatch(/no one answers/i);
 
     const called = act(start(THE_ABANDONED_CAMP), THE_ABANDONED_CAMP, 'emptyCamp', 'callAtCamp');
-    const calledStorage = { value: '', getItem() { return this.value; }, setItem(_key: string, value: string) { this.value = value; } };
+    const calledStorage = { value: null as string | null, getItem() { return this.value; }, setItem(_key: string, value: string) { this.value = value; } };
     saveGame(called, calledStorage);
     expect(sceneText(THE_ABANDONED_CAMP.scenes.campAnswer, loadSave(calledStorage))).toMatch(/you call out.*no one answers/i);
 

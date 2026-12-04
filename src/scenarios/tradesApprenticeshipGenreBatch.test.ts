@@ -85,7 +85,7 @@ describe('Trades / Apprenticeships / Practical Work batch', () => {
         expect(compensated.character?.knowledge, `${id} after ${compensation}`).toContain(knowledge);
       }
       const paid = choose(structuredClone(state), scenario, scenario.scenes.settlement.choices.find(({ id: candidate }) => candidate === 'takeCoins')!, () => 0);
-      const storage = { value:'', setItem(_key:string,value:string){this.value=value;}, getItem(_key:string){return this.value;} };
+      const storage = { value: null as string | null, setItem(_key:string,value:string){this.value=value;}, getItem(_key:string){return this.value;} };
       saveGame(paid, storage as never);
       expect(loadSave(storage as never).character?.knowledge, `${id} after save/reload`).toContain(knowledge);
 
@@ -129,7 +129,7 @@ describe('Trades / Apprenticeships / Practical Work batch', () => {
     }
     expect(itemCondition(damaged, 'travelRope')).toBe('NORMAL');
     expect(damaged.itemStates?.travelRope?.provenance).toContain('Mended by Bram Saye at the ropewalk');
-    const storage = { value: '', setItem(_key: string, value: string) { this.value = value; }, getItem(_key: string) { return this.value; } };
+    const storage = { value: null as string | null, setItem(_key: string, value: string) { this.value = value; }, getItem(_key: string) { return this.value; } };
     saveGame(damaged, storage as never);
     damaged = loadSave(storage as never);
     expect(itemCondition(damaged, 'travelRope')).toBe('NORMAL');
@@ -172,7 +172,7 @@ describe('Trades / Apprenticeships / Practical Work batch', () => {
     const after = choose(carried, scenario, choice, () => 0);
     expect(sceneText(scenario.scenes.hiddenRot, after)).toMatch(/Brass Plumb Bob.*alignment problem.*cannot tell.*hairline opens.*damp plaster hid a split.*rotten end is cut back/i);
     expect(scenario.scenes.hiddenRot.choices.some(({label})=>label==='Cover the split and finish before the market')).toBe(true);
-    const storage = { value: '', setItem(_key: string, value: string) { this.value = value; }, getItem(_key: string) { return this.value; } };
+    const storage = { value: null as string | null, setItem(_key: string, value: string) { this.value = value; }, getItem(_key: string) { return this.value; } };
     saveGame(after, storage as never);
     expect(sceneText(scenario.scenes.hiddenRot, loadSave(storage as never))).toMatch(/Brass Plumb Bob.*alignment problem.*cannot tell.*hairline opens.*damp plaster hid a split.*rotten end is cut back/i);
   });
@@ -189,7 +189,7 @@ describe('Trades / Apprenticeships / Practical Work batch', () => {
       return choose(state, scenario, option, () => 0);
     };
     const resumed = (state: SaveData): SaveData => {
-      const storage = { value: '', setItem(_key: string, value: string) { this.value = value; }, getItem(_key: string) { return this.value; } };
+      const storage = { value: null as string | null, setItem(_key: string, value: string) { this.value = value; }, getItem(_key: string) { return this.value; } };
       saveGame(state, storage as never);
       return loadSave(storage as never);
     };
@@ -246,7 +246,7 @@ describe('Trades / Apprenticeships / Practical Work batch', () => {
       return choose(state, scenario, option, () => 0);
     };
     const resumed = (state: SaveData): SaveData => {
-      const storage = { value: '', setItem(_key: string, value: string) { this.value = value; }, getItem(_key: string) { return this.value; } };
+      const storage = { value: null as string | null, setItem(_key: string, value: string) { this.value = value; }, getItem(_key: string) { return this.value; } };
       saveGame(state, storage as never);
       return loadSave(storage as never);
     };

@@ -212,7 +212,7 @@ describe('animals and working stock adventure batch', () => {
 
     let claimantsHeard = act(start(THE_OWNERLESS_MULE), THE_OWNERLESS_MULE, 'muleGreen', 'askMuleResidents');
     claimantsHeard = act(claimantsHeard, THE_OWNERLESS_MULE, 'muleClaimant', 'leaveMuleKeeper');
-    const storage = { value: '', setItem(_key: string, value: string) { this.value = value; }, getItem(_key: string) { return this.value; } };
+    const storage = { value: null as string | null, setItem(_key: string, value: string) { this.value = value; }, getItem(_key: string) { return this.value; } };
     saveGame(claimantsHeard, storage as never);
     claimantsHeard = loadSave(storage as never);
     expect(sceneText(THE_OWNERLESS_MULE.scenes.muleAtStable, claimantsHeard)).toMatch(/two people who claimed it compare/i);

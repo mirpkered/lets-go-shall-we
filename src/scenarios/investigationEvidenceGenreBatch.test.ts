@@ -166,7 +166,7 @@ describe('Investigation / Evidence / Specialist Tools genre batch', () => {
       for (const choice of settlement.choices) {
         let after = act(before, scenario, choice.id);
         expect(after.character?.knowledge, `${scenario.id}.${choice.id}`).toContain(knowledge);
-        const storage = { value:'', setItem(_key:string,value:string){this.value=value;}, getItem(_key:string){return this.value;} };
+        const storage = { value: null as string | null, setItem(_key:string,value:string){this.value=value;}, getItem(_key:string){return this.value;} };
         saveGame(after, storage as never);
         after = loadSave(storage as never);
         expect(after.character?.knowledge, `${scenario.id}.${choice.id} save/reload`).toContain(knowledge);
@@ -226,7 +226,7 @@ describe('Investigation / Evidence / Specialist Tools genre batch', () => {
       const state = reachSettlement(scenario);
       let pending = act(state,scenario,'tool');
       pending = openRewardResolution(pending);
-      const storage = { value:'',setItem(_key:string,value:string){this.value=value;},getItem(_key:string){return this.value;} };
+      const storage = { value: null as string | null,setItem(_key:string,value:string){this.value=value;},getItem(_key:string){return this.value;} };
       saveGame(pending,storage as never);
       const resumed = loadSave(storage as never);
       expect(resumed.run?.rewardPendingItems).toContain(id);

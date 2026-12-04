@@ -275,7 +275,7 @@ describe('Courier / Mail / Telegraph / Message Work batch', () => {
       expect(concealed.run?.sceneId).toBe('delayed');
       expect(concealed.run?.flags).toContain('courier_concealed_opening');
 
-      const storage = { value: '', setItem(_key: string, value: string) { this.value = value; }, getItem(_key: string) { return this.value; } };
+      const storage = { value: null as string | null, setItem(_key: string, value: string) { this.value = value; }, getItem(_key: string) { return this.value; } };
       saveGame(concealed, storage as never);
       const resumed = loadSave(storage as never);
       const ending = sceneText(scenario.scenes.delayed, resumed);
@@ -371,7 +371,7 @@ describe('Courier / Mail / Telegraph / Message Work batch', () => {
     state = act(state, flood, 'carryNow');
     expect(sceneText(flood.scenes.decision, state)).not.toContain('your Waterproof Ledger Tube');
 
-    const storage = { value: '', setItem(_key: string, value: string) { this.value = value; }, getItem(_key: string) { return this.value; } };
+    const storage = { value: null as string | null, setItem(_key: string, value: string) { this.value = value; }, getItem(_key: string) { return this.value; } };
     saveGame(state, storage as never);
     const resumed = loadSave(storage as never);
     expect(resumed.character?.carriedItems).toContain('waterproofLedgerTube');
@@ -390,7 +390,7 @@ describe('Courier / Mail / Telegraph / Message Work batch', () => {
     state = act(state, scenario, 'recordProcedure');
     const factId = KNOWLEDGE_FACTS.telegraphRepeatConvention.id;
     expect(state.character?.knowledgeKeys).toContain(factId);
-    const storage = { value: '', setItem(_key: string, value: string) { this.value = value; }, getItem(_key: string) { return this.value; } };
+    const storage = { value: null as string | null, setItem(_key: string, value: string) { this.value = value; }, getItem(_key: string) { return this.value; } };
     saveGame(state, storage as never);
     const resumed = loadSave(storage as never);
     expect(resumed.character?.knowledgeKeys).toContain(factId);
