@@ -1,6 +1,6 @@
-import type { Character, HistoricalPresence, RecentRiskEntry, RiskTier, Scenario } from './types';
+import type { Character, HistoricalPresence, RecentRiskEntry, RiskTier, Scenario, ScenarioDiversity, SeasonAvailability } from './types';
 import { scenarioRiskTier } from './riskClassification';
-import { classifyScenario, getSeasonAvailability, scenarioAvailableInMonth } from './scenarioDiversity';
+import { classifyScenario, getSeasonAvailability } from './scenarioDiversity';
 
 export const RECENT_SCENARIO_WINDOW = 5;
 export const CATEGORY_HISTORY_WINDOW = 8;
@@ -19,24 +19,51 @@ export interface SelectionPressure {
 
 const BASE_TIER_SHARES: Record<RiskTier, number> = { LOW: 0.56, MODERATE: 0.27, HIGH: 0.13, SEVERE: 0.04 };
 const LONG_RUN_TIER_SHARES: Record<RiskTier, number> = { LOW: 0.27, MODERATE: 0.32, HIGH: 0.30, SEVERE: 0.11 };
-const categoryCache = new WeakMap<Scenario, string>();
+const categoryCache = new WeakMap<ScenarioSelectionCandidate, string>();
 const metadataCache = new WeakMap<Scenario, ReturnType<typeof classifyScenario>>();
-const riskCache = new WeakMap<Scenario, RiskTier>();
+const riskCache = new WeakMap<ScenarioSelectionCandidate, RiskTier>();
 
-function scenarioMetadata(scenario: Scenario): ReturnType<typeof classifyScenario> {
-  let metadata = metadataCache.get(scenario);
-  if (!metadata) { metadata = classifyScenario(scenario); metadataCache.set(scenario, metadata); }
+/** Compact generated rows retain every selector input without loading story text. */
+export interface ScenarioSelectionCandidate {
+  id: string;
+  title: string;
+  selectionRequirements?: Scenario['selectionRequirements'];
+  selectionCategory?: string;
+  selectionRiskTier?: RiskTier;
+  selectionHistoricalPresence?: HistoricalPresence;
+  selectionAvailability?: SeasonAvailability;
+  diversity?: Partial<ScenarioDiversity>;
+  scenes?: Scenario['scenes'];
+  subtitle?: string;
+}
+
+function scenarioMetadata(scenario: ScenarioSelectionCandidate): Pick<ScenarioDiversity, 'activities' | 'historicalPresence'> {
+  if (scenario.selectionCategory && scenario.selectionHistoricalPresence) {
+    return { activities: [scenario.selectionCategory], historicalPresence: scenario.selectionHistoricalPresence };
+  }
+  if (!scenario.scenes || !scenario.subtitle) {
+    return {
+      activities: [scenario.selectionCategory ?? scenario.diversity?.activities?.[0] ?? 'other activity'],
+      historicalPresence: scenario.selectionHistoricalPresence ?? scenario.diversity?.historicalPresence ?? 'NONE',
+    };
+  }
+  let metadata = metadataCache.get(scenario as Scenario);
+  if (!metadata) { metadata = classifyScenario(scenario as Scenario); metadataCache.set(scenario as Scenario, metadata); }
   return metadata;
 }
 
-function cachedRisk(scenario: Scenario): RiskTier {
+function cachedRisk(scenario: ScenarioSelectionCandidate): RiskTier {
+  if (scenario.selectionRiskTier) return scenario.selectionRiskTier;
   let tier = riskCache.get(scenario);
-  if (!tier) { tier = scenarioRiskTier(scenario); riskCache.set(scenario, tier); }
+  if (!tier && scenario.scenes) { tier = scenarioRiskTier(scenario as Scenario); riskCache.set(scenario, tier); }
+  tier ??= scenario.diversity?.riskTier ?? 'LOW';
   return tier;
 }
 
 /** Reuse the diversity taxonomy's authored/inferred primary activity; no parallel category registry. */
-export function primaryScenarioCategory(scenario: Scenario): string {
+export function primaryScenarioCategory(scenario: ScenarioSelectionCandidate): string {
+  if (scenario.selectionCategory) return scenario.selectionCategory;
+  if (!scenario.scenes || !scenario.subtitle) return scenario.diversity?.activities?.[0] ?? 'other activity';
   const cached = categoryCache.get(scenario);
   if (cached) return cached;
   const category = scenarioMetadata(scenario).activities[0] ?? 'other activity';
@@ -44,14 +71,14 @@ export function primaryScenarioCategory(scenario: Scenario): string {
   return category;
 }
 
-export interface EligibleScenarioResult {
-  scenarios: Scenario[];
+export interface EligibleScenarioResult<T extends ScenarioSelectionCandidate = Scenario> {
+  scenarios: T[];
   seasonEligibleCount: number;
   recentExcludedIds: string[];
   relaxedRecentIds: string[];
 }
 
-export function meetsScenarioSelectionRequirements(scenario: Scenario, character: Character | null | undefined): boolean {
+export function meetsScenarioSelectionRequirements(scenario: ScenarioSelectionCandidate, character: Character | null | undefined): boolean {
   const alternatives = scenario.selectionRequirements;
   if (!alternatives?.length) return true;
   if (!character) return false;
@@ -66,8 +93,23 @@ export function meetsScenarioSelectionRequirements(scenario: Scenario, character
   );
 }
 
-export function eligibleScenarioResult(scenarios: Scenario[], recentScenarioIds: string[] | string | null | undefined, selectionMonth = new Date().getMonth() + 1, character?: Character | null): EligibleScenarioResult {
-  const seasonPool = scenarios.filter((scenario) => scenarioAvailableInMonth(scenario, selectionMonth) && meetsScenarioSelectionRequirements(scenario, character));
+function availableFromIndex(scenario: ScenarioSelectionCandidate, month: number): boolean {
+  if (!Number.isInteger(month) || month < 1 || month > 12) return false;
+  const availability = scenario.selectionAvailability ?? (scenario.scenes ? getSeasonAvailability(scenario as Scenario) : undefined);
+  if (!availability) return true;
+  const months = availability.months ?? [];
+  if (!months.includes(month)) return false;
+  if (availability.startMonthDay && availability.endMonthDay) {
+    const date = `${String(month).padStart(2, '0')}-${String(new Date().getDate()).padStart(2, '0')}`;
+    return availability.startMonthDay <= availability.endMonthDay
+      ? date >= availability.startMonthDay && date <= availability.endMonthDay
+      : date >= availability.startMonthDay || date <= availability.endMonthDay;
+  }
+  return true;
+}
+
+export function eligibleScenarioResult<T extends ScenarioSelectionCandidate>(scenarios: T[], recentScenarioIds: string[] | string | null | undefined, selectionMonth = new Date().getMonth() + 1, character?: Character | null): EligibleScenarioResult<T> {
+  const seasonPool = scenarios.filter((scenario) => availableFromIndex(scenario, selectionMonth) && meetsScenarioSelectionRequirements(scenario, character));
   const recent = Array.isArray(recentScenarioIds) ? recentScenarioIds : recentScenarioIds ? [recentScenarioIds] : [];
   const knownRecent = [...new Set(recent)].filter((id) => seasonPool.some((scenario) => scenario.id === id)).slice(0, RECENT_SCENARIO_WINDOW);
   let excluded = knownRecent.length;
@@ -79,7 +121,7 @@ export function eligibleScenarioResult(scenarios: Scenario[], recentScenarioIds:
   return { scenarios: choices, seasonEligibleCount: seasonPool.length, recentExcludedIds: knownRecent.slice(0, excluded), relaxedRecentIds: knownRecent.slice(excluded) };
 }
 
-export function eligibleScenarios(scenarios: Scenario[], recentScenarioIds: string[] | string | null | undefined, selectionMonth = new Date().getMonth() + 1): Scenario[] {
+export function eligibleScenarios<T extends ScenarioSelectionCandidate>(scenarios: T[], recentScenarioIds: string[] | string | null | undefined, selectionMonth = new Date().getMonth() + 1): T[] {
   return eligibleScenarioResult(scenarios, recentScenarioIds, selectionMonth).scenarios;
 }
 
@@ -127,8 +169,8 @@ function categoryRecencyWeight(category: string, history: string[]): number {
   return Math.max(0.18, 1 / (1 + weightedAppearances * 1.15));
 }
 
-export interface ScenarioSelectionWeight {
-  scenario: Scenario;
+export interface ScenarioSelectionWeight<T extends ScenarioSelectionCandidate = Scenario> {
+  scenario: T;
   tier: RiskTier;
   category: string;
   categoryWeight: number;
@@ -141,12 +183,12 @@ export interface ScenarioSelectionWeight {
   completedPlays: number;
 }
 
-export interface SelectionDiagnostics {
+export interface SelectionDiagnostics<T extends ScenarioSelectionCandidate = Scenario> {
   eligibleCount: number;
   seasonEligibleCount: number;
   relaxedRecentIds: string[];
   categoryWeights: Record<string, number>;
-  scenarios: ScenarioSelectionWeight[];
+  scenarios: ScenarioSelectionWeight<T>[];
   tierSummary: Record<RiskTier, { count: number; totalWeight: number }>;
 }
 
@@ -157,10 +199,10 @@ function normalized<T extends { weight: number }>(values: T[]): T[] {
 }
 
 /** Two-stage draw: recover a primary activity category, then select within it. */
-export function selectionDiagnostics(scenarios: Scenario[], recentScenarioIds: string[] | string | null | undefined, pressure: SelectionPressure = {}): SelectionDiagnostics {
+function selectionDiagnosticsFor<T extends ScenarioSelectionCandidate>(scenarios: T[], recentScenarioIds: string[] | string | null | undefined, pressure: SelectionPressure = {}): SelectionDiagnostics<T> {
   const month = pressure.selectionMonth ?? new Date().getMonth() + 1;
   const eligible = eligibleScenarioResult(scenarios, recentScenarioIds, month, pressure.character);
-  const groups = new Map<string, Scenario[]>();
+  const groups = new Map<string, T[]>();
   for (const scenario of eligible.scenarios) {
     const category = primaryScenarioCategory(scenario);
     const group = groups.get(category) ?? [];
@@ -184,7 +226,7 @@ export function selectionDiagnostics(scenarios: Scenario[], recentScenarioIds: s
   }));
   const categoryWeights = Object.fromEntries(categoryRows.map(({ category, weight }) => [category, weight]));
   const shares = tierShares(pressure);
-  const output: ScenarioSelectionWeight[] = [];
+  const output: ScenarioSelectionWeight<T>[] = [];
   for (const [category, members] of groups) {
     const perTier = new Map<RiskTier, number>();
     for (const scenario of members) {
@@ -195,7 +237,7 @@ export function selectionDiagnostics(scenarios: Scenario[], recentScenarioIds: s
       const tier = cachedRisk(scenario);
       const completedPlays = Math.max(0, Math.floor(pressure.scenarioPlayCounts?.[scenario.id] ?? 0));
       const metadata = scenarioMetadata(scenario);
-      const availability = getSeasonAvailability(scenario);
+      const availability = scenario.selectionAvailability ?? (scenario.scenes ? getSeasonAvailability(scenario as unknown as Scenario) : { season: 'ALL_YEAR' as const, months: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], weightBoost: 1 });
       const affinityActive = !availability.affinityMonths?.length || availability.affinityMonths.includes(month);
       const seasonalWeight = Math.max(1, Math.min(2.25, affinityActive ? (availability.weightBoost ?? 1) : 1));
       const specialWeight = historicalWeight(metadata.historicalPresence);
@@ -217,6 +259,14 @@ export function selectionDiagnostics(scenarios: Scenario[], recentScenarioIds: s
   return { eligibleCount: eligible.scenarios.length, seasonEligibleCount: eligible.seasonEligibleCount, relaxedRecentIds: eligible.relaxedRecentIds, categoryWeights, scenarios: output, tierSummary };
 }
 
+export function selectionDiagnostics(scenarios: Scenario[], recentScenarioIds: string[] | string | null | undefined, pressure: SelectionPressure = {}): SelectionDiagnostics {
+  return selectionDiagnosticsFor(scenarios, recentScenarioIds, pressure);
+}
+
+export function selectionDiagnosticsFromCandidates(scenarios: ScenarioSelectionCandidate[], recentScenarioIds: string[] | string | null | undefined, pressure: SelectionPressure = {}): SelectionDiagnostics<ScenarioSelectionCandidate> {
+  return selectionDiagnosticsFor(scenarios, recentScenarioIds, pressure);
+}
+
 /** Returns overall two-stage probabilities for inspection and tests. */
 export function scenarioSelectionWeights(scenarios: Scenario[], pressure: SelectionPressure = {}): ScenarioSelectionWeight[] {
   return selectionDiagnostics(scenarios, null, pressure).scenarios;
@@ -233,13 +283,24 @@ function draw<T extends { weight: number }>(entries: T[], random: () => number):
   return entries.find(({ weight }) => (point -= weight) < 0) ?? entries[entries.length - 1];
 }
 
-export function selectScenario(scenarios: Scenario[], recentScenarioIds: string[] | string | null | undefined, random = Math.random, pressure: SelectionPressure = {}): Scenario | undefined {
-  const diagnostics = selectionDiagnostics(scenarios, recentScenarioIds, pressure);
+function selectScenarioFromDiagnostics<T extends ScenarioSelectionCandidate>(diagnostics: SelectionDiagnostics<T>, random: () => number): T | undefined {
   if (!diagnostics.scenarios.length) return undefined;
   const categories = Object.entries(diagnostics.categoryWeights).map(([category, weight]) => ({ category, weight }));
   const category = draw(categories, random)?.category;
   if (!category) return undefined;
   return draw(diagnostics.scenarios.filter((entry) => entry.category === category), random)?.scenario;
+}
+
+function selectScenarioFrom<T extends ScenarioSelectionCandidate>(scenarios: T[], recentScenarioIds: string[] | string | null | undefined, random: () => number, pressure: SelectionPressure): T | undefined {
+  return selectScenarioFromDiagnostics(selectionDiagnosticsFor(scenarios, recentScenarioIds, pressure), random);
+}
+
+export function selectScenario(scenarios: Scenario[], recentScenarioIds: string[] | string | null | undefined, random = Math.random, pressure: SelectionPressure = {}): Scenario | undefined {
+  return selectScenarioFrom(scenarios, recentScenarioIds, random, pressure);
+}
+
+export function selectScenarioFromCandidates(scenarios: ScenarioSelectionCandidate[], recentScenarioIds: string[] | string | null | undefined, random = Math.random, pressure: SelectionPressure = {}): ScenarioSelectionCandidate | undefined {
+  return selectScenarioFrom(scenarios, recentScenarioIds, random, pressure);
 }
 
 export interface SelectionSimulation {
@@ -266,7 +327,9 @@ export function simulateScenarioSelection(scenarios: Scenario[], recentScenarioI
     const pressureNow = { ...pressure, categoryHistory, scenarioPlayCounts, recentRiskHistory, adventuresCompleted };
     const details = selectionDiagnostics(scenarios, recent, pressureNow);
     if (details.relaxedRecentIds.length) result.recentFallbackCount++;
-    const selected = selectScenario(scenarios, recent, random, pressureNow);
+    // Reuse the already calculated weights. The historical implementation
+    // rebuilt the complete 907-story diagnostic table a second time here.
+    const selected = selectScenarioFromDiagnostics(details, random);
     if (!selected) continue;
     const meta = scenarioMetadata(selected);
     const category = primaryScenarioCategory(selected);

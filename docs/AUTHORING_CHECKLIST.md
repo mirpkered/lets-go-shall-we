@@ -8,7 +8,7 @@ For continuity batches after Batch 14, also use the [Continuity Expansion Progra
 
 1. Create a readable typed `Scenario` data module under `src/scenarios/`. Keep stable scenario and scene IDs; author the scene graph directly unless an existing helper exactly matches the story’s structure.
 2. Set `diversity` metadata in the current schema, including intended `depthClass`, an explicit `riskTier`, fantasy, combat, availability, and historical fields where applicable. Explicit `diversity.riskTier` is canonical for runtime, selection, and QA. The classifier’s stable-ID/mechanics fallback exists only for the pre-metadata legacy scenarios; do not add new content that relies on it.
-3. Register the scenario once in `src/scenarios/index.ts`. That root registry is the source used by normal selection and QA direct launch; do not add it to a second list.
+3. Register the scenario once in `src/scenarios/index.ts`. That root registry generates the selector/save identity index, QA search and content-addressed runtime groups; do not hand-edit generated files or add the story to a second registry.
 4. Express persistent outcomes as authored `Effects` on choices. The shared engine and reward resolver own completion, inventory, money, supplies, knowledge/history, relationships, and lifecycle persistence. Never mutate saved traveler state in scenario helpers.
 5. Add focused scenario tests for important branches, required state, payoff, and save-sensitive behavior. The global registry release test checks graph targets, stable-reference catalogs, metadata, and IDs; use `validateScenarioRegistry` for focused fixtures when useful.
 6. Launch it in QA and inspect substantive endings, reward resolution, and the longest mobile scenes. Completion is handled by canonical terminal qualification, not bespoke scenario code.
@@ -210,6 +210,8 @@ Knowledge and Lore are shown as a small recent preview in Inventory & Bank; Hist
 - [ ] Add tests for meaningful branches, state-aware prose, requirements, random incidents, legacy saves, and any item/history callback.
 - [ ] Run scenario graph / dead-end validation and all project tests; do not weaken existing coverage.
 - [ ] Test longest prose/hints, endings, reward views, and four-choice screens at 320×720 and 390×844; verify no page scrolling or horizontal overflow.
+- [ ] Keep stable IDs, exact scene order, selector/save metadata and every authored definition represented by the generated runtime index/groups; run the complete content-integrity and exact selector-equivalence tests after generation changes.
+- [ ] Keep essential scene choices and recovery actions keyboard/touch accessible, preserve text reflow and reduced-motion behavior, and distinguish a failed content request from save recovery.
 - [ ] Confirm exact-state resume, fictional-time persistence, QA isolation, Bank capacity, and safe reward resolution where relevant.
 - [ ] Update the library status and continuity registry only for facts actually established by the scenario.
 - [ ] For an outcome-gated follow-up, reorient a player with imperfect memory, state a new present-day objective, and leave a meaningful persistent consequence when supported; preserve uncertainty rather than upgrading oral tradition into verified Knowledge.

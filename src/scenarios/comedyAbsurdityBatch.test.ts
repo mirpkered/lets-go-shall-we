@@ -5,7 +5,7 @@ import { findScenarioGraphProblems } from '../scenarioGraph';
 import { validateScenarioMetadata } from '../scenarioDiversity';
 import { auditContentQuality } from '../contentQuality';
 import { simulateScenarioSelection } from '../scenarioSelection';
-import { renderQaPanel } from '../qaPanel';
+import { filterQaScenarios, renderQaPanel } from '../qaPanel';
 import { ITEMS } from '../items';
 import type { SaveData } from '../types';
 import { SCENARIOS } from './index';
@@ -253,8 +253,9 @@ describe('comedy and absurdity additions', () => {
 
   it('makes every added story eligible in normal selection and available for direct QA launch', () => {
     const qa = renderQaPanel(true, { ...structuredClone(EMPTY_SAVE), character: newCharacter('QA'), run: null }, SCENARIOS, ITEMS);
+    expect(qa).toContain('data-qa-scenario-search');
     for (const scenario of THE_COMEDY_ABSURDITY_ADVENTURES) {
-      expect(qa).toContain(`data-qa-start="${scenario.id}"`);
+      expect(filterQaScenarios(SCENARIOS, scenario.id).map(({ id }) => id)).toContain(scenario.id);
     }
     let seed = 48;
     const random = () => { seed = (seed * 48271) % 2147483647; return seed / 2147483647; };

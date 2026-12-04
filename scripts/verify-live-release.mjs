@@ -33,7 +33,7 @@ async function checkBrowser(chrome, url, { sourceSha, registryCount, qa }) {
   if (!/<div id="app"[^>]*>\s*<(?:main|div|section)/i.test(result.stdout)) throw new Error(`${qa ? 'QA' : 'Public'} application did not render into #app.`);
   if (qa && !result.stdout.includes('QA MODE')) throw new Error('QA application did not expose QA mode.');
   if (qa && !result.stdout.includes(sourceSha)) throw new Error('QA application does not show the expected full source SHA.');
-  if (qa && !result.stdout.includes(`${registryCount} of ${registryCount}`)) throw new Error('QA picker count does not match the release manifest.');
+  if (qa && (!result.stdout.includes(`registered Adventures: ${registryCount}`) || !result.stdout.includes(`${registryCount} Adventures`))) throw new Error('QA library count does not match the release manifest.');
   const consoleErrors = result.stderr.split(/\r?\n/).filter(line => /CONSOLE.*(?:Uncaught|Error:|Failed to load module|SyntaxError|TypeError)/i.test(line));
   if (consoleErrors.length) throw new Error(`Browser reported JavaScript errors: ${consoleErrors.join('\n').slice(-1800)}`);
   return { rendered: true, consoleErrors: 0 };

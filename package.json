@@ -8,11 +8,18 @@
     "npm": ">=11.0.0"
   },
   "scripts": {
+    "predev": "node scripts/generate-scenario-runtime.nodecheck.mjs",
     "dev": "vite --host 0.0.0.0",
+    "prebuild": "node scripts/generate-scenario-runtime.nodecheck.mjs",
     "build": "tsc && vite build",
+    "postbuild": "node scripts/finalize-build-asset-inventory.nodecheck.mjs --dist dist",
     "preview": "vite preview --host 0.0.0.0",
+    "pretest": "node scripts/generate-scenario-runtime.nodecheck.mjs",
     "test": "vitest run",
+    "pretest:save-recovery:browser": "node scripts/generate-scenario-runtime.nodecheck.mjs",
     "test:save-recovery:browser": "node scripts/save-recovery-browser.nodecheck.mjs",
+    "test:phase8:scaling": "node scripts/phase8-scaling.nodecheck.mjs",
+    "test:phase8:browser-performance": "node scripts/phase8-browser-performance.nodecheck.mjs",
     "test:release-tools": "node --test scripts/release-tools.nodecheck.mjs",
     "test:weekly-automation": "node --test scripts/weekly-automation-state.nodecheck.mjs",
     "validate:rc12": "node scripts/validate-rc12-verification-ledger.mjs",

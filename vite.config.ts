@@ -1,6 +1,6 @@
 import { defineConfig } from 'vitest/config';
 import { execFileSync } from 'node:child_process';
-import { SCENARIOS } from './src/scenarios';
+import { SCENARIO_ASSETS, SCENARIO_INDEX } from './src/generated/scenario-runtime';
 
 function gitValue(args: string[]): string | null {
   try { return execFileSync('git', args, { encoding: 'utf8' }).trim(); }
@@ -20,7 +20,15 @@ function buildIdentity() {
     throw new Error('Validation and production builds require Git identity and LGSW_WORKFLOW_RUN_ID.');
   }
   if (channel === 'production' && dirty) throw new Error('Production builds require a clean source worktree.');
-  return { channel, sourceSha, sourceTree, dirty, registryCount: SCENARIOS.length, workflowRunId };
+  return {
+    channel,
+    sourceSha,
+    sourceTree,
+    dirty,
+    registryCount: SCENARIO_INDEX.length,
+    workflowRunId,
+    scenarioAssets: SCENARIO_ASSETS.map(({ groupId, path, sizeBytes, sha256, scenarioIds }) => ({ groupId, path, sizeBytes, sha256, scenarioCount: scenarioIds.length })),
+  };
 }
 
 export default defineConfig(() => {

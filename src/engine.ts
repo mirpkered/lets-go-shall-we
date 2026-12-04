@@ -149,7 +149,7 @@ export function setSupplyQuantity(state: SaveData, supplyId: string, quantity: n
   return next;
 }
 
-export function pickRunRandomSelections(scenario: Scenario, random = Math.random): Record<string, string> {
+export function pickRunRandomSelections(scenario: Pick<Scenario, 'runRandomSelections'>, random = Math.random): Record<string, string> {
   return Object.fromEntries((scenario.runRandomSelections ?? []).map(({ id, values }) => {
     const total = values.reduce((sum, entry) => sum + Math.max(0, entry.weight ?? 1), 0);
     let point = Math.min(0.999999999, Math.max(0, random())) * total;

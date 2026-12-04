@@ -1,0 +1,33 @@
+# Performance and accessibility
+
+This is the maintenance contract for the mobile-first game shell, generated Adventure runtime, persistence hot path, and accessible presentation. The canonical Adventure source remains `src/scenarios/index.ts` and its imported batch files.
+
+## Runtime loading and authoring
+
+- `npm run predev`, `npm run prebuild`, `npm run pretest`, and the browser-test pre-script run `scripts/generate-scenario-runtime.nodecheck.mjs`. It derives the selector/save identity index and content-addressed scenario groups from the canonical registry. Do not hand-edit `src/generated/scenario-runtime.ts` or `public/scenario-data/`; both are generated and ignored.
+- `SCENARIO_INDEX` is the compact authoritative runtime projection. It must preserve registry order, stable IDs, titles, exact ordered scene IDs, non-qualifying scene IDs, primary category, risk, historical classification, season/affinity metadata, conditional selection requirements, save version, and run-random selection definitions. Add fields to the generator when selection, save validation, or startup begins to require more canonical metadata. Keep source definitions authoritative.
+- Full story graphs load in one of 32 ID-hash groups after an Adventure is selected or when its active save is resumed. A group is size/hash checked, SHA-256 checked where Web Crypto is available, and matched against the generated ID/title/scene index before use. A failed group request is retryable and must not mutate or reroll a saved Journey. QA loads all groups only when QA is opened; its picker searches all IDs while rendering a bounded page.
+- The build identity and release manifest cover every emitted file, including lazy JavaScript, scenario JSON, Worker output, CSS, imported assets, and HTML. Publication verifies every file's size and SHA-256. Keep the previous release's scenario groups for one generation so an already-open prior shell has a chance to finish its Journey; retire older content-addressed groups through the verified publisher only.
+- Adding an Adventure requires only the normal canonical registry authoring workflow. Tests must prove that it appears, in order, in the generated selector index and QA search, that every scene is addressable, and that its content is emitted and integrity-listed. Never maintain a parallel hand-written ID/metadata registry.
+
+## Measurement and performance review
+
+- Build and compare against a clean exact-source baseline. Record browser/version, viewport, cache state, CPU/network emulation, save fixture, repetitions, raw and transferred bytes, and the actual player milestone. Use medians and report p95 only for a stated sample count. Chromium emulation is lab evidence, not a physical phone measurement or field Core Web Vitals result.
+- Use `npm run test:phase8:browser-performance -- --chrome <Chrome path> --dist dist --profile <fast|typical-mobile|constrained-mobile> --repetitions 5` for disposable-profile cold runs. The harness measures usable title controls, first Adventure, active-run resume, choice response, transfer sizes, script/task time, heap, and storage writes. Do not compare runs made while other CPU-heavy validation is running.
+- Use `npm run test:phase8:scaling` for the current library and synthetic 1,000 / 1,500 / 2,000-entry estimates. Synthetic cases are size/load projections, not actual future authored stories. Keep the deterministic selector-equivalence suite: eligible set, order, all weights and seeded result must match the full registry for representative season, progression, risk, history, Knowledge, Contacts, Favors and replay state.
+- Current evidence, budgets and limitations are recorded in `docs/PHASE-8-MOBILE-PERFORMANCE-2026-12-04.md` and its compact artifacts. Treat them as a reproducible baseline, not a promise of handset speed. The Vite raw-chunk warning remains visible; do not silence it by raising its threshold.
+- Inspect actual serialized saves and checkpoints before changing persistence. Preserve Phase 7 expected-value checks, write verification, predecessor checkpoints, raw recovery, import validation, conflict detection, and explicit recovery. Never introduce debounced or deferred durability for an accepted player action.
+
+## Mobile and accessibility expectations
+
+- Keep prose vertically scrollable and choices native, discoverable buttons with readable names. Primary gameplay controls should generally provide at least 44 CSS px of touch height with clear spacing. Recovery, import and destructive confirmation controls must remain visible, keyboard reachable, cancelable, and separated from ordinary choices.
+- Preserve viewport zoom. Keep `viewport-fit=cover`, safe-area padding, dynamic viewport fallbacks, and 16px mobile form controls unless real-device evidence justifies a focused change. Check narrow portrait, short portrait, landscape, tablet, and desktop after layout work; never solve overflow by clipping meaningful text or controls.
+- Maintain visible focus, logical Tab order, Enter/Space activation, heading discoverability after a scene transition, and focus restoration from secondary panels. Use native `dialog`/button/input semantics where appropriate; label file controls and status messages. Respect `prefers-reduced-motion` and do not make information dependent on motion or color alone.
+- Review text against WCAG 2.2 AA contrast targets (4.5:1 normal text, 3:1 large text). Automated contrast and DOM checks do not establish full conformance. Record manual keyboard results separately from VoiceOver, TalkBack, Safari and physical-device evidence.
+- Existing browser regression harness: `npm run test:save-recovery:browser -- --chrome <Chrome path> --dist dist`. It uses a temporary profile and synthetic saves, and should remain isolated from personal browser data. Extend it for actual gameplay, file flows, keyboard, mobile viewports, loading failures and production/QA separation; do not count a title render as a gameplay test.
+
+## Validation and release invariants
+
+Run clean `npm ci`, release-tool tests, weekly-automation tests, RC12, the complete Vitest suite, production build, save-recovery browser test, both npm audits, performance/browser checks appropriate to the change, and `git diff --check`. A performance change must preserve the 907 source identities and exact authored definitions, save version 1, Phase 7 recovery, exact selector behavior, QA access, and all release safeguards. Dynamic content failures remain content-loading states, never save-corruption decisions.
+
+Ship only through the protected PR, successful exact-main validation artifact, complete manifest verification, verified publisher and matching Pages deployment. A local `dist` directory is never a publishable substitute.

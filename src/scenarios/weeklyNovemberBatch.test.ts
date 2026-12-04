@@ -4,7 +4,7 @@ import { ITEMS, itemsOfClass } from '../items';
 import { KNOWLEDGE_FACTS } from '../knowledgeFacts';
 import { findScenarioGraphProblems } from '../scenarioGraph';
 import { analyzeScenarioLibrary } from '../scenarioDiversity';
-import { renderQaPanel } from '../qaPanel';
+import { filterQaScenarios, renderQaPanel } from '../qaPanel';
 import { EMPTY_SAVE } from '../storage';
 import { SCENARIOS } from './index';
 import { WEEKLY_NOVEMBER_ADVENTURES } from './weeklyNovemberBatch';
@@ -69,6 +69,7 @@ describe('weekly November Adventure batch', () => {
 
   it('has valid reachable graphs, bounded screens, and QA launch entries', () => {
     const qa = renderQaPanel(true, structuredClone(EMPTY_SAVE), SCENARIOS, ITEMS);
+    expect(qa).toContain('data-qa-scenario-search');
     for (const scenario of WEEKLY_NOVEMBER_ADVENTURES) {
       expect(findScenarioGraphProblems(scenario), scenario.title).toEqual([]);
       for (const scene of Object.values(scenario.scenes)) {
@@ -76,7 +77,7 @@ describe('weekly November Adventure batch', () => {
         expect(scene.text.length, `${scenario.id}.${scene.id} text`).toBeLessThanOrEqual(400);
         for (const choice of scene.choices) expect(choice.label.length, `${scenario.id}.${scene.id}.${choice.id} label`).toBeLessThanOrEqual(70);
       }
-      expect(qa).toContain(`data-qa-start="${scenario.id}"`);
+      expect(filterQaScenarios(SCENARIOS, scenario.id).map(({ id }) => id)).toContain(scenario.id);
       exploreEveryRoute(scenario);
     }
   });

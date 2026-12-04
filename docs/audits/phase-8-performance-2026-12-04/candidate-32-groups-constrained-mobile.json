@@ -1,0 +1,388 @@
+{
+  "source": "http://127.0.0.1:53931/lets-go-shall-we/",
+  "browser": "Chromium",
+  "coldProfile": "new temporary browser profile per repetition",
+  "gzipServer": true,
+  "viewport": "390x844 emulation",
+  "results": {
+    "constrained-mobile": {
+      "repetitions": 5,
+      "throttle": {
+        "name": "constrained-mobile",
+        "cpuRate": 6,
+        "latencyMs": 300,
+        "downloadBytesPerSecond": 62500
+      },
+      "summary": {
+        "titleUsableMs": {
+          "p50": 6332.600000143051,
+          "p95": 6512.600000143051,
+          "samples": 5
+        },
+        "firstPlayableMs": {
+          "p50": 10285.600000143051,
+          "p95": 10822.600000143051,
+          "samples": 5
+        },
+        "selectionToPlayableMs": {
+          "p50": 3929,
+          "p95": 4447,
+          "samples": 5
+        },
+        "choiceToResultMs": {
+          "p50": 62.19999980926514,
+          "p95": 96.89999985694885,
+          "samples": 5
+        },
+        "activeResumePlayableMs": {
+          "p50": 1659.9000000953674,
+          "p95": 1678.5,
+          "samples": 5
+        },
+        "storageWriteMs": {
+          "count": 5,
+          "p50": 0.09999990463256836,
+          "p95": 0.5999999046325684,
+          "maxBytes": 1246
+        }
+      },
+      "samples": [
+        {
+          "titleUsableMs": 6210.099999904633,
+          "firstPlayableMs": 9433.599999904633,
+          "selectionToPlayableMs": 3201.2000000476837,
+          "choiceToResultMs": 28.90000009536743,
+          "activeResumePlayableMs": 1594.2999999523163,
+          "storageWrites": [
+            {
+              "durationMs": 0.09999990463256836,
+              "bytes": 1201
+            }
+          ],
+          "initial": {
+            "navigation": {
+              "domContentLoadedMs": 5075,
+              "loadEventMs": 0,
+              "transferBytes": 866
+            },
+            "totalTransferBytes": 268468,
+            "javascriptTransferBytes": 131183,
+            "cssTransferBytes": 9575,
+            "scenarioDataTransferBytes": 0,
+            "resourceCount": 3,
+            "decodedBytes": 806477,
+            "longTaskCount": 1,
+            "maxLongTaskMs": 283,
+            "scriptDurationSeconds": 0.094733,
+            "taskDurationSeconds": 0.827317,
+            "jsHeapUsedBytes": 2665524
+          },
+          "firstPlayable": {
+            "navigation": {
+              "domContentLoadedMs": 5075,
+              "loadEventMs": 0,
+              "transferBytes": 866
+            },
+            "totalTransferBytes": 297029,
+            "javascriptTransferBytes": 131183,
+            "cssTransferBytes": 9575,
+            "scenarioDataTransferBytes": 28561,
+            "resourceCount": 4,
+            "decodedBytes": 926150,
+            "longTaskCount": 3,
+            "maxLongTaskMs": 283,
+            "scriptDurationSeconds": 0.223001,
+            "taskDurationSeconds": 1.562,
+            "jsHeapUsedBytes": 3435128
+          },
+          "resume": {
+            "navigation": {
+              "domContentLoadedMs": 435.89999985694885,
+              "loadEventMs": 0,
+              "transferBytes": 866
+            },
+            "totalTransferBytes": 0,
+            "javascriptTransferBytes": 0,
+            "cssTransferBytes": 0,
+            "scenarioDataTransferBytes": 0,
+            "resourceCount": 3,
+            "decodedBytes": 798740,
+            "longTaskCount": 2,
+            "maxLongTaskMs": 63,
+            "scriptDurationSeconds": 0.09421,
+            "taskDurationSeconds": 0.521127,
+            "jsHeapUsedBytes": 4791448
+          }
+        },
+        {
+          "titleUsableMs": 6512.600000143051,
+          "firstPlayableMs": 8970,
+          "selectionToPlayableMs": 2442.399999856949,
+          "choiceToResultMs": 63.700000047683716,
+          "activeResumePlayableMs": 1659.2000000476837,
+          "storageWrites": [
+            {
+              "durationMs": 0,
+              "bytes": 1246
+            }
+          ],
+          "initial": {
+            "navigation": {
+              "domContentLoadedMs": 5387.700000047684,
+              "loadEventMs": 0,
+              "transferBytes": 866
+            },
+            "totalTransferBytes": 268468,
+            "javascriptTransferBytes": 131183,
+            "cssTransferBytes": 9575,
+            "scenarioDataTransferBytes": 0,
+            "resourceCount": 3,
+            "decodedBytes": 806477,
+            "longTaskCount": 1,
+            "maxLongTaskMs": 361,
+            "scriptDurationSeconds": 0.113686,
+            "taskDurationSeconds": 0.76732,
+            "jsHeapUsedBytes": 2661932
+          },
+          "firstPlayable": {
+            "navigation": {
+              "domContentLoadedMs": 5387.700000047684,
+              "loadEventMs": 0,
+              "transferBytes": 866
+            },
+            "totalTransferBytes": 291643,
+            "javascriptTransferBytes": 131183,
+            "cssTransferBytes": 9575,
+            "scenarioDataTransferBytes": 23175,
+            "resourceCount": 4,
+            "decodedBytes": 916469,
+            "longTaskCount": 2,
+            "maxLongTaskMs": 361,
+            "scriptDurationSeconds": 0.201996,
+            "taskDurationSeconds": 1.096119,
+            "jsHeapUsedBytes": 3341044
+          },
+          "resume": {
+            "navigation": {
+              "domContentLoadedMs": 473.09999990463257,
+              "loadEventMs": 0,
+              "transferBytes": 866
+            },
+            "totalTransferBytes": 0,
+            "javascriptTransferBytes": 0,
+            "cssTransferBytes": 0,
+            "scenarioDataTransferBytes": 0,
+            "resourceCount": 3,
+            "decodedBytes": 789059,
+            "longTaskCount": 0,
+            "maxLongTaskMs": 0,
+            "scriptDurationSeconds": 0.040258,
+            "taskDurationSeconds": 0.298117,
+            "jsHeapUsedBytes": 4619372
+          }
+        },
+        {
+          "titleUsableMs": 6325.100000143051,
+          "firstPlayableMs": 10362.700000047684,
+          "selectionToPlayableMs": 4007.2000000476837,
+          "choiceToResultMs": 62,
+          "activeResumePlayableMs": 1677.4000000953674,
+          "storageWrites": [
+            {
+              "durationMs": 0.5999999046325684,
+              "bytes": 1218
+            }
+          ],
+          "initial": {
+            "navigation": {
+              "domContentLoadedMs": 5214.900000095367,
+              "loadEventMs": 0,
+              "transferBytes": 866
+            },
+            "totalTransferBytes": 268468,
+            "javascriptTransferBytes": 131183,
+            "cssTransferBytes": 9575,
+            "scenarioDataTransferBytes": 0,
+            "resourceCount": 3,
+            "decodedBytes": 806477,
+            "longTaskCount": 1,
+            "maxLongTaskMs": 230,
+            "scriptDurationSeconds": 0.083568,
+            "taskDurationSeconds": 0.569138,
+            "jsHeapUsedBytes": 2662320
+          },
+          "firstPlayable": {
+            "navigation": {
+              "domContentLoadedMs": 5214.900000095367,
+              "loadEventMs": 10349.100000143051,
+              "transferBytes": 866
+            },
+            "totalTransferBytes": 399848,
+            "javascriptTransferBytes": 131183,
+            "cssTransferBytes": 9575,
+            "scenarioDataTransferBytes": 40392,
+            "resourceCount": 5,
+            "decodedBytes": 1061938,
+            "longTaskCount": 4,
+            "maxLongTaskMs": 230,
+            "scriptDurationSeconds": 0.206339,
+            "taskDurationSeconds": 1.430702,
+            "jsHeapUsedBytes": 3774204
+          },
+          "resume": {
+            "navigation": {
+              "domContentLoadedMs": 439.2000000476837,
+              "loadEventMs": 0,
+              "transferBytes": 866
+            },
+            "totalTransferBytes": 0,
+            "javascriptTransferBytes": 0,
+            "cssTransferBytes": 0,
+            "scenarioDataTransferBytes": 0,
+            "resourceCount": 3,
+            "decodedBytes": 843888,
+            "longTaskCount": 2,
+            "maxLongTaskMs": 65,
+            "scriptDurationSeconds": 0.109956,
+            "taskDurationSeconds": 0.548211,
+            "jsHeapUsedBytes": 5157688
+          }
+        },
+        {
+          "titleUsableMs": 6343.5,
+          "firstPlayableMs": 10285.600000143051,
+          "selectionToPlayableMs": 3929,
+          "choiceToResultMs": 96.89999985694885,
+          "activeResumePlayableMs": 1659.9000000953674,
+          "storageWrites": [
+            {
+              "durationMs": 0.09999990463256836,
+              "bytes": 1219
+            }
+          ],
+          "initial": {
+            "navigation": {
+              "domContentLoadedMs": 5212.400000095367,
+              "loadEventMs": 0,
+              "transferBytes": 866
+            },
+            "totalTransferBytes": 268468,
+            "javascriptTransferBytes": 131183,
+            "cssTransferBytes": 9575,
+            "scenarioDataTransferBytes": 0,
+            "resourceCount": 3,
+            "decodedBytes": 806477,
+            "longTaskCount": 1,
+            "maxLongTaskMs": 497,
+            "scriptDurationSeconds": 0.136802,
+            "taskDurationSeconds": 1.015372,
+            "jsHeapUsedBytes": 2679476
+          },
+          "firstPlayable": {
+            "navigation": {
+              "domContentLoadedMs": 5212.400000095367,
+              "loadEventMs": 10309.200000047684,
+              "transferBytes": 866
+            },
+            "totalTransferBytes": 395501,
+            "javascriptTransferBytes": 131183,
+            "cssTransferBytes": 9575,
+            "scenarioDataTransferBytes": 36045,
+            "resourceCount": 5,
+            "decodedBytes": 1062228,
+            "longTaskCount": 3,
+            "maxLongTaskMs": 497,
+            "scriptDurationSeconds": 0.26079,
+            "taskDurationSeconds": 1.972304,
+            "jsHeapUsedBytes": 3765228
+          },
+          "resume": {
+            "navigation": {
+              "domContentLoadedMs": 457.30000019073486,
+              "loadEventMs": 0,
+              "transferBytes": 866
+            },
+            "totalTransferBytes": 0,
+            "javascriptTransferBytes": 0,
+            "cssTransferBytes": 0,
+            "scenarioDataTransferBytes": 0,
+            "resourceCount": 3,
+            "decodedBytes": 844178,
+            "longTaskCount": 2,
+            "maxLongTaskMs": 81,
+            "scriptDurationSeconds": 0.121138,
+            "taskDurationSeconds": 0.635056,
+            "jsHeapUsedBytes": 5096040
+          }
+        },
+        {
+          "titleUsableMs": 6332.600000143051,
+          "firstPlayableMs": 10822.600000143051,
+          "selectionToPlayableMs": 4447,
+          "choiceToResultMs": 62.19999980926514,
+          "activeResumePlayableMs": 1678.5,
+          "storageWrites": [
+            {
+              "durationMs": 0.09999990463256836,
+              "bytes": 1194
+            }
+          ],
+          "initial": {
+            "navigation": {
+              "domContentLoadedMs": 5227.5,
+              "loadEventMs": 0,
+              "transferBytes": 866
+            },
+            "totalTransferBytes": 268468,
+            "javascriptTransferBytes": 131183,
+            "cssTransferBytes": 9575,
+            "scenarioDataTransferBytes": 0,
+            "resourceCount": 3,
+            "decodedBytes": 806477,
+            "longTaskCount": 1,
+            "maxLongTaskMs": 583,
+            "scriptDurationSeconds": 0.157482,
+            "taskDurationSeconds": 1.093166,
+            "jsHeapUsedBytes": 2670952
+          },
+          "firstPlayable": {
+            "navigation": {
+              "domContentLoadedMs": 5227.5,
+              "loadEventMs": 10749.100000143051,
+              "transferBytes": 866
+            },
+            "totalTransferBytes": 414818,
+            "javascriptTransferBytes": 131183,
+            "cssTransferBytes": 9575,
+            "scenarioDataTransferBytes": 45341,
+            "resourceCount": 5,
+            "decodedBytes": 1108169,
+            "longTaskCount": 3,
+            "maxLongTaskMs": 583,
+            "scriptDurationSeconds": 0.276616,
+            "taskDurationSeconds": 2.011704,
+            "jsHeapUsedBytes": 3371992
+          },
+          "resume": {
+            "navigation": {
+              "domContentLoadedMs": 429.90000009536743,
+              "loadEventMs": 0,
+              "transferBytes": 866
+            },
+            "totalTransferBytes": 0,
+            "javascriptTransferBytes": 0,
+            "cssTransferBytes": 0,
+            "scenarioDataTransferBytes": 0,
+            "resourceCount": 3,
+            "decodedBytes": 880103,
+            "longTaskCount": 2,
+            "maxLongTaskMs": 75,
+            "scriptDurationSeconds": 0.106534,
+            "taskDurationSeconds": 0.646043,
+            "jsHeapUsedBytes": 4675620
+          }
+        }
+      ]
+    }
+  }
+}

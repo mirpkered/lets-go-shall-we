@@ -3,11 +3,12 @@ import { addSupply, addUpgrade, breakItem, carryCapacity, choose, consumeSupply,
 import { inventoryClass, ITEMS } from './items';
 import { BANK_CAPACITY, bankCapacityLabel, bankCapacityMessage, emptyBankConfirmationText } from './bank';
 import { showLaunchSplash } from './launchSplash';
+import { BUILD_IDENTITY } from './buildIdentity';
 import { feedbackContext, renderUtilityFeatures } from './helpPanels';
 import { normalizeFeedbackEndpoint, submitFeedback } from './feedback';
-import { filterQaScenarios, renderQaPanel } from './qaPanel';
-import { getScenario, SCENARIOS } from './scenarios';
-import { isQaMode, selectScenario, simulateScenarioSelection } from './scenarioSelection';
+import { isQaMode, selectScenario, selectScenarioFromCandidates, simulateScenarioSelection } from './scenarioSelection';
+import { getScenarioMetadata, loadAllScenarios, loadScenario, SCENARIO_INDEX } from './scenarioRuntime';
+import type { Scenario } from './types';
 import { attachLongPress, buildNormalModeUrl, buildQaEntryUrl, QA_BANNER_HOLD_MS } from './qaLongPress';
 import { EMPTY_SAVE, installExplicitSaveWithLock, loadSaveResult, priorBackupStorageKey, QA_SAVE_KEY, readRawRecovery, SAVE_KEY, saveGameWithLock, type BackupReadResult, type RawRecoveryRecord, type SaveLockManager, type SaveStorage } from './storage';
 import { createSaveExport, parseSaveExport, type ImportedSavePreview } from './saveBackup';
@@ -15,14 +16,36 @@ import type { SaveData } from './types';
 import { formatGlobalTotal, normalizeCounterEndpoint, readGlobalTotal, submitGlobalCompletionWithRetry } from './completionCounter';
 import { createHomeSceneRotation, HOME_SCENE_LAST_KEY, HOME_SCENES, homeSceneIndex, QA_HOME_SCENE_LAST_KEY, type HomeScene, type HomeSceneStorage } from './homeScenes';
 import { EASTER_EGGS } from './easterEggs';
-import { analyzeScenarioLibrary } from './scenarioDiversity';
-import { auditContentQuality } from './contentQuality';
 import { travelerMemoryPreview } from './travelerMemoryPresentation';
 import { blurUtilityDialogControl } from './utilityDialogFocus';
 import { endedTravelerMilestoneCopy, gearCapacityMilestoneCopy } from './progressionCopy';
 
 const app = document.querySelector<HTMLDivElement>('#app')!;
+// Keep the exact public build identity in the eager shell as well as the
+// deferred QA panel. Release verification relies on the entry proving which
+// source/tree produced it, even when QA code is loaded lazily.
+app.dataset.buildSourceSha = BUILD_IDENTITY.sourceSha ?? '';
+app.dataset.buildSourceTree = BUILD_IDENTITY.sourceTree ?? '';
 const qaEnabled = isQaMode(window.location.search);
+const assetBaseUrl = (import.meta as ImportMeta & { env: { BASE_URL: string } }).env.BASE_URL;
+let SCENARIOS: Scenario[] = [];
+let renderQaPanel: (enabled: boolean, state: SaveData, scenarios: Scenario[], items: typeof ITEMS, monthOverride?: number | null, counter?: ReturnType<typeof counterDiagnostics>) => string = () => '';
+let filterQaScenarioList: typeof import('./qaPanel').filterQaScenarios = () => [];
+let qaReady = !qaEnabled;
+let qaInitializationError = '';
+async function initializeQaContent(): Promise<void> {
+  try {
+    const [scenarios, qaPanel] = await Promise.all([loadAllScenarios(assetBaseUrl), import('./qaPanel')]);
+    SCENARIOS = scenarios;
+    renderQaPanel = qaPanel.renderQaPanel;
+    filterQaScenarioList = qaPanel.filterQaScenarios;
+    qaReady = true;
+    qaInitializationError = '';
+  } catch (error) {
+    qaInitializationError = error instanceof Error ? error.message : 'The QA library could not be loaded.';
+  }
+}
+const qaInitialization = qaEnabled ? initializeQaContent() : Promise.resolve();
 const saveKey = qaEnabled ? QA_SAVE_KEY : SAVE_KEY;
 const saveStorage: SaveStorage | null = (() => { try { return window.localStorage; } catch { return null; } })();
 const startupLoad = loadSaveResult(saveStorage ?? undefined, saveKey);
@@ -51,6 +74,10 @@ if (startupLoad.status === 'MIGRATED' && saveStorage) {
 }
 let cleanupBannerQaEntry: (() => void) | null = null;
 let screen: 'home' | 'play' | 'bank' | 'retire' | 'saves' = 'home';
+let contentLoadPending: { scenarioId: string; action: 'start' | 'continue' | 'startup' } | null = null;
+let contentLoadError: { scenarioId: string; action: 'start' | 'continue' | 'startup'; message: string } | null = null;
+const loadedScenarios = new Map<string, Scenario>();
+if (qaEnabled) for (const scenario of SCENARIOS) loadedScenarios.set(scenario.id, scenario);
 let inventoryOpen = false;
 let successRewardsOpen = state.run?.status === 'success' && state.run.rewardSelectionOpen === true;
 let pendingBankDestructive: { kind: 'item'; itemId: string } | { kind: 'empty' } | null = null;
@@ -63,7 +90,6 @@ const homeSceneStorage: HomeSceneStorage = (() => {
 const homeSceneStorageKey = qaEnabled ? QA_HOME_SCENE_LAST_KEY : HOME_SCENE_LAST_KEY;
 const homeSceneRotation = createHomeSceneRotation(homeSceneStorage, homeSceneStorageKey, Math.random, state.run?.homeSceneId);
 let activeHomeScene = homeSceneRotation.current;
-const assetBaseUrl = (import.meta as ImportMeta & { env: { BASE_URL: string } }).env.BASE_URL;
 const counterEndpoint = normalizeCounterEndpoint((import.meta as ImportMeta & { env: { VITE_GLOBAL_COMPLETION_COUNTER_URL?: string } }).env.VITE_GLOBAL_COMPLETION_COUNTER_URL);
 const feedbackEndpoint = normalizeFeedbackEndpoint((import.meta as ImportMeta & { env: { VITE_FEEDBACK_ENDPOINT?: string } }).env.VITE_FEEDBACK_ENDPOINT);
 let globalTotal: number | null = null;
@@ -77,6 +103,8 @@ let pendingImport: ImportedSavePreview | null = null;
 let saveNotice = '';
 let recoveryActionPending = false;
 let recoveryActionLabel = 'Saving progress…';
+let lastRenderedViewKey = '';
+let focusAfterPersist: { viewKey: string; id: string; tagName: string; dataset: Record<string, string> } | null = null;
 function updateSavePendingOverlay(): void {
   const existing = document.querySelector<HTMLElement>('#save-pending-overlay');
   if (pendingWrites > 0 || recoveryActionPending) {
@@ -101,6 +129,10 @@ function browserLockManager(): SaveLockManager | undefined {
 }
 function persist(): boolean {
   if (recoveryPanel || recoveryActionPending || !saveStorage) return false;
+  const active = document.activeElement;
+  if (active instanceof HTMLElement && app.contains(active)) {
+    focusAfterPersist = { viewKey: lastRenderedViewKey, id: active.id, tagName: active.tagName, dataset: Object.fromEntries(Object.entries(active.dataset).filter(([, value]) => value !== undefined)) as Record<string, string> };
+  }
   let snapshot: SaveData;
   try { snapshot = structuredClone(state); }
   catch { const latest = loadSaveResult(saveStorage, saveKey); recoveryPanel = { kind: 'WRITE_FAILED', message: 'Progress could not be prepared for saving. Your last stored save remains unchanged.', raw: expectedRaw, backup: latest.backup, priorBackup: latest.priorBackup, allowFresh: false, allowRestore: false, data: state }; render(); return false; }
@@ -141,39 +173,104 @@ function continuityMarkup(character: SaveData['character'], sectionClass = 'gear
   if (!contacts.length && !favors.length) return '';
   return `<section class="${sectionClass} traveler-connections"><h3>Contacts &amp; Favors</h3>${contacts.length ? `<div class="continuity-list"><strong>Contacts</strong>${contacts.map((contact) => `<article><strong>${safeText(contact.name)} · ${safeText(contact.role)}</strong>${contact.notes ? `<small>${safeText(contact.notes)}</small>` : ''}</article>`).join('')}</div>` : ''}${favors.length ? `<div class="continuity-list"><strong>Favors</strong>${favors.map((favor) => { const contact = contacts.find(({ id }) => id === favor.contactId); return `<article><strong>${safeText(favor.description)} · ${favor.status === 'available' ? 'Available' : 'Used'}</strong><small>${contact ? `From ${safeText(contact.name)} · ` : ''}${favor.status === 'available' ? 'A specific offer this Traveler may use once.' : 'This offer has been used.'}</small></article>`; }).join('')}</div>` : ''}</section>`;
 }
-function activeScenario() { return state.run ? getScenario(state.run.scenarioId) : undefined; }
+function activeScenario() { return state.run ? loadedScenarios.get(state.run.scenarioId) : undefined; }
+function requestScenarioContent(scenarioId: string, action: 'start' | 'continue' | 'startup'): void {
+  if (contentLoadPending) return;
+  contentLoadError = null;
+  contentLoadPending = { scenarioId, action };
+  render();
+  void loadScenario(scenarioId, assetBaseUrl).then((scenario) => {
+    if (!scenario) throw new Error('This Adventure is not present in the current release index.');
+    if (recoveryPanel || (state.run?.scenarioId !== scenarioId && action !== 'start')) {
+      contentLoadPending = null;
+      return render();
+    }
+    loadedScenarios.clear();
+    loadedScenarios.set(scenarioId, scenario);
+    contentLoadPending = null;
+    if (action === 'start') {
+      if (state.run?.status === 'active') return render();
+      state = startAdventure(state, scenario, Math.random, qaEnabled);
+      if (state.run) state.run.homeSceneId = activeHomeScene.id;
+      persist(); screen = 'play'; inventoryOpen = false; successRewardsOpen = false;
+    } else if (action === 'continue') {
+      screen = 'play';
+    }
+    render();
+    if (!recoveryPanel) void flushPendingGlobalCompletions();
+  }).catch((error: unknown) => {
+    contentLoadPending = null;
+    contentLoadError = {
+      scenarioId,
+      action,
+      message: error instanceof Error ? error.message : 'Adventure content could not be loaded. Your progress has not changed.',
+    };
+    render();
+  });
+}
 function startScenario(scenarioId: string): void {
   if (state.run?.status === 'active') return;
-  const scenario = getScenario(scenarioId);
-  if (!scenario) return;
-  state = startAdventure(state, scenario, Math.random, qaEnabled);
-  if (state.run) state.run.homeSceneId = activeHomeScene.id;
-  persist(); screen = 'play'; inventoryOpen = false; successRewardsOpen = false; render();
+  requestScenarioContent(scenarioId, 'start');
+}
+function renderContentLoadScreen(): void {
+  if (contentLoadPending) {
+    app.innerHTML = `<main class="app-shell recovery-screen"><section class="resume-card" role="status" aria-live="polite"><div class="eyebrow">Opening the road</div><h1>Loading your Adventure</h1><p>The selected story is being checked for this release. Your saved progress will not change while it loads.</p><p>${safeText(getScenarioMetadata(contentLoadPending.scenarioId)?.title ?? 'Adventure content')}</p></section></main>`;
+    const heading = app.querySelector<HTMLElement>('h1');
+    if (heading) { heading.tabIndex = -1; heading.focus({ preventScroll: true }); }
+    return;
+  }
+  if (!contentLoadError) return;
+  const { scenarioId, action, message } = contentLoadError;
+  const title = getScenarioMetadata(scenarioId)?.title ?? 'Your Adventure';
+  app.innerHTML = `<main class="app-shell recovery-screen"><section class="resume-card" role="alert"><div class="eyebrow">Adventure content unavailable</div><h1>${safeText(title)} is still here</h1><p>${safeText(message)} The save remains intact, and this did not create a new Journey or change your selection.</p><div class="stack"><button class="primary" id="retry-adventure-content">Retry loading this Adventure</button></div></section></main>`;
+  const heading = app.querySelector<HTMLElement>('h1');
+  if (heading) { heading.tabIndex = -1; heading.focus({ preventScroll: true }); }
+  document.querySelector<HTMLButtonElement>('#retry-adventure-content')?.addEventListener('click', () => requestScenarioContent(scenarioId, action));
 }
 
 function bindQaPanel(): void {
+  if (qaEnabled && !qaReady) return;
   const search = document.querySelector<HTMLInputElement>('[data-qa-scenario-search]');
   if (search) {
-    const entries = [...document.querySelectorAll<HTMLElement>('[data-qa-picker-entry]')];
+    const container = document.querySelector<HTMLElement>('[data-qa-scenario-results]');
     const count = document.querySelector<HTMLElement>('[data-qa-scenario-count]');
     const empty = document.querySelector<HTMLElement>('[data-qa-search-empty]');
+    const more = document.querySelector<HTMLButtonElement>('[data-qa-picker-more]');
+    let shownPages = 1;
     const updateScenarioSearch = () => {
-      const matches = new Set(filterQaScenarios(SCENARIOS, search.value).map((scenario) => scenario.id));
-      let visible = 0;
-      entries.forEach((entry) => {
-        const button = entry.querySelector<HTMLButtonElement>('[data-qa-start]');
-        entry.hidden = !button || !matches.has(button.dataset.qaStart ?? '');
-        if (!entry.hidden) visible += 1;
-      });
-      if (count) count.textContent = `${visible} of ${entries.length}`;
-      if (empty) empty.hidden = visible !== 0;
+      const term = search.value.trim().toLocaleLowerCase();
+      const matches = filterQaScenarioList(SCENARIOS, term);
+      const visible = matches.slice(0, shownPages * 50);
+      if (container) {
+        container.replaceChildren(...visible.map((scenario) => {
+          const entry = document.createElement('div');
+          entry.dataset.qaPickerEntry = '';
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.dataset.qaStart = scenario.id;
+          button.dataset.riskTier = getScenarioMetadata(scenario.id)?.selectionRiskTier ?? 'LOW';
+          button.textContent = `Start ${scenario.title} · ${button.dataset.riskTier}`;
+          button.addEventListener('click', () => startScenario(scenario.id));
+          entry.append(button);
+          return entry;
+        }));
+      }
+      if (count) count.textContent = `${visible.length} of ${matches.length} matching · ${SCENARIOS.length} Adventures`;
+      if (empty) empty.hidden = matches.length !== 0;
+      if (more) {
+        more.hidden = visible.length >= matches.length;
+        more.textContent = `Show the next ${Math.min(50, matches.length - visible.length)} Adventures`;
+      }
     };
     search.addEventListener('input', updateScenarioSearch);
+    more?.addEventListener('click', () => { shownPages += 1; updateScenarioSearch(); });
     document.querySelector<HTMLButtonElement>('[data-qa-clear-search]')?.addEventListener('click', () => {
       search.value = '';
+      shownPages = 1;
       updateScenarioSearch();
       search.focus();
     });
+    updateScenarioSearch();
   }
   if (!qaEnabled) return;
   document.querySelectorAll<HTMLButtonElement>('[data-qa-simulate-selection]').forEach((button) => button.addEventListener('click', () => {
@@ -197,26 +294,30 @@ function bindQaPanel(): void {
     render();
   });
   document.querySelector<HTMLButtonElement>('[data-qa-diversity-report]')?.addEventListener('click', () => {
-    const audit = analyzeScenarioLibrary(SCENARIOS);
-    const output = document.querySelector<HTMLElement>('[data-qa-diversity-output]');
-    if (!output) return;
-    output.textContent = JSON.stringify({
-      classified: audit.classified, total: audit.total, distributions: audit.distributions,
-      historicalReferenceCounts: audit.historicalReferenceCounts,
-      similarityWarningCount: audit.similarityWarnings.length, exampleSimilarityWarnings: audit.similarityWarnings.slice(0, 40),
-      duplicateStructuralPatternCount: audit.structuralWarnings.length, exampleStructuralWarnings: audit.structuralWarnings.slice(0, 40),
-      rows: audit.rows,
-    }, null, 2);
-    output.hidden = false;
+    void import('./scenarioDiversity').then(({ analyzeScenarioLibrary }) => {
+      const audit = analyzeScenarioLibrary(SCENARIOS);
+      const output = document.querySelector<HTMLElement>('[data-qa-diversity-output]');
+      if (!output) return;
+      output.textContent = JSON.stringify({
+        classified: audit.classified, total: audit.total, distributions: audit.distributions,
+        historicalReferenceCounts: audit.historicalReferenceCounts,
+        similarityWarningCount: audit.similarityWarnings.length, exampleSimilarityWarnings: audit.similarityWarnings.slice(0, 40),
+        duplicateStructuralPatternCount: audit.structuralWarnings.length, exampleStructuralWarnings: audit.structuralWarnings.slice(0, 40),
+        rows: audit.rows,
+      }, null, 2);
+      output.hidden = false;
+    });
   });
-  document.querySelectorAll<HTMLButtonElement>('[data-qa-start]').forEach((button) => button.addEventListener('click', () => startScenario(button.dataset.qaStart!)));
+  document.querySelectorAll<HTMLButtonElement>('.qa-risk-launches [data-qa-start]').forEach((button) => button.addEventListener('click', () => startScenario(button.dataset.qaStart!)));
   document.querySelector('[data-qa-content-quality-report]')?.addEventListener('click', () => {
-    const quality = auditContentQuality(SCENARIOS);
-    const diversity = analyzeScenarioLibrary(SCENARIOS);
+    void Promise.all([import('./contentQuality'), import('./scenarioDiversity')]).then(([qualityModule, diversityModule]) => {
+    const quality = qualityModule.auditContentQuality(SCENARIOS);
+    const diversity = diversityModule.analyzeScenarioLibrary(SCENARIOS);
     const output = document.querySelector<HTMLElement>('[data-qa-content-quality-output]');
     if (!output) return;
     output.textContent = JSON.stringify({ ...quality, relatedDiversity: { repeatedStructuralPatternCount: diversity.structuralWarnings.length, exampleStructuralWarnings: diversity.structuralWarnings.slice(0, 30) } }, null, 2);
     output.hidden = false;
+    });
   });
   document.querySelector('[data-qa-clear-run]')?.addEventListener('click', () => { state.run = null; persist(); rotateHomeScene(); screen = 'home'; render(); });
   document.querySelector('[data-qa-force-easter-egg]')?.addEventListener('click', () => {
@@ -363,10 +464,34 @@ function icon(name: 'bag' | 'bank' | 'heart' | 'coin'): string {
 }
 
 function shell(content: string, extra = '', style = ''): void {
+  const previouslyFocused = document.activeElement instanceof HTMLElement && app.contains(document.activeElement) ? document.activeElement : null;
+  const rememberedFocus = focusAfterPersist;
+  const focusId = previouslyFocused?.id ?? '';
+  const focusChoice = previouslyFocused?.dataset.choice ?? '';
+  const viewKey = `${screen}|${state.run?.runId ?? 'home'}|${state.run?.status ?? ''}|${state.run?.scenarioId ?? ''}|${state.run?.sceneId ?? ''}|${successRewardsOpen ? 'reward' : 'story'}`;
+  const priorViewKey = rememberedFocus?.viewKey || lastRenderedViewKey;
+  const viewChanged = priorViewKey !== '' && priorViewKey !== viewKey;
   cleanupBannerQaEntry?.();
   cleanupBannerQaEntry = null;
   const qaModeBanner = qaEnabled ? '<div class="qa-mode-banner" role="status"><strong>QA MODE</strong><button type="button" data-exit-qa>Exit QA</button></div>' : '';
   app.innerHTML = `<main class="app-shell ${extra}"${style ? ` style="${style}"` : ''}>${qaModeBanner}${content}${renderQaPanel(qaEnabled, state, SCENARIOS, ITEMS, qaSelectionMonth, counterDiagnostics())}${renderUtilityFeatures(feedbackContext(state, SCENARIOS, qaEnabled, window.innerWidth))}<footer><button class="save-tools-link" type="button" id="open-save-tools">Save &amp; Recovery</button><span>MIRPWORKS · v0.1</span><span>${pendingWrites ? 'Saving progress…' : 'Saved on this device'}</span></footer></main>`;
+  lastRenderedViewKey = viewKey;
+  if (viewChanged || previouslyFocused?.tagName === 'H1' || rememberedFocus?.tagName === 'H1') {
+      const heading = app.querySelector<HTMLElement>('h1');
+      if (heading) { heading.tabIndex = -1; heading.focus({ preventScroll: true }); }
+  } else if (previouslyFocused || rememberedFocus) {
+    const rememberedId = rememberedFocus?.id ?? '';
+    const restoreId = (focusId || rememberedId) === 'closeInventory' ? 'inventory' : focusId || rememberedId;
+    let target = restoreId ? [...app.querySelectorAll<HTMLElement>('[id]')].find((element) => element.id === restoreId) : null;
+    const dataset = previouslyFocused ? { ...previouslyFocused.dataset } : rememberedFocus?.dataset ?? {};
+    if (!target && focusChoice) target = [...app.querySelectorAll<HTMLElement>('[data-choice]')].find((element) => element.dataset.choice === focusChoice) ?? null;
+    if (!target && Object.keys(dataset).length) {
+      target = [...app.querySelectorAll<HTMLElement>('[data-choice], [data-deposit], [data-bank-swap], [data-withdraw], [data-bank-discard], [data-retire-deposit], [data-qa-start]')]
+        .find((element) => Object.entries(dataset).every(([key, value]) => element.dataset[key] === value)) ?? null;
+    }
+    target?.focus({ preventScroll: true });
+  }
+  if (!app.inert) focusAfterPersist = null;
   document.querySelector<HTMLButtonElement>('#open-save-tools')?.addEventListener('click', () => { screen = 'saves'; render(); });
   document.querySelector<HTMLButtonElement>('[data-exit-qa]')?.addEventListener('click', () => {
     window.location.replace(buildNormalModeUrl(window.location.href));
@@ -761,7 +886,18 @@ async function completeStartupMigration(): Promise<void> {
 }
 
 function render(): void {
+  if (qaEnabled && qaInitializationError) {
+    app.innerHTML = `<main class="app-shell recovery-screen"><section class="resume-card" role="alert"><h1>QA content unavailable</h1><p>${safeText(qaInitializationError)} The normal game save was not changed.</p><button class="primary" id="retry-qa-content">Retry QA content</button></section></main>`;
+    document.querySelector<HTMLButtonElement>('#retry-qa-content')?.addEventListener('click', (event) => {
+      const button = event.currentTarget as HTMLButtonElement;
+      button.disabled = true;
+      button.textContent = 'Retrying…';
+      void initializeQaContent().then(() => render());
+    });
+    return;
+  }
   if (recoveryPanel) return renderRecovery();
+  if (contentLoadPending || contentLoadError) return renderContentLoadScreen();
   if (screen === 'saves') return renderSaveManagement();
   if (screen === 'play') return renderPlay();
   if (screen === 'bank') return renderBank();
@@ -779,7 +915,10 @@ function renderHome(): void {
     const runScene = activeRunHomeScene();
     shell(`<section class="resume-card"><div class="eyebrow">An adventure waits</div><h1>Where were we?</h1><p>Your journey through <strong>${scenario?.title ?? 'an unfinished adventure'}</strong> is still waiting. Closing the page never abandons a run.</p><p class="traveler-ending-count">${character.adventuresCompleted} adventures completed · Gear capacity: ${carryCapacity(character.adventuresCompleted)}</p><div class="stack"><button class="primary" id="continue">Continue Adventure</button><button class="danger-ghost" id="abandon">Abandon Adventure</button></div><p class="fine-print">Abandoning is a failed run. This character, all unbanked gear, relics, supplies, money, lore, knowledge, and personal history will be lost. Banked items remain safe.</p></section>${homeSceneQaControls()}`, 'centered home-screen resume-home', homeSceneStyle(runScene));
     bindHomeSceneQaControls();
-    document.querySelector('#continue')!.addEventListener('click', () => { screen = 'play'; render(); });
+  document.querySelector('#continue')!.addEventListener('click', () => {
+    if (activeScenario()) { screen = 'play'; render(); }
+    else if (state.run) requestScenarioContent(state.run.scenarioId, 'continue');
+  });
     document.querySelector('#abandon')!.addEventListener('click', () => {
       if (confirm('Abandon this adventure? Your active character and everything not banked will be lost.')) { state = failCharacter(state); persist(); rotateHomeScene(); render(); }
     });
@@ -796,7 +935,7 @@ function renderHome(): void {
   bindBannerQaEntry();
   bindHomeSceneQaControls();
   document.querySelector('#begin')!.addEventListener('click', () => {
-    const scenario = selectScenario(SCENARIOS, state.recentScenarioIds ?? state.mostRecentScenarioId, Math.random, {
+    const scenario = selectScenarioFromCandidates(SCENARIO_INDEX, state.recentScenarioIds ?? state.mostRecentScenarioId, Math.random, {
       adventuresCompleted: state.character?.adventuresCompleted ?? 0,
       recentRiskHistory: state.recentRiskHistory,
       categoryHistory: state.character?.scenarioCategoryHistory ?? [],
@@ -852,7 +991,11 @@ function renderPlay(): void {
   const character = state.character;
   if (!run || !character) { screen = 'home'; return render(); }
   const scenario = activeScenario();
-  if (!scenario) { state.run = null; persist(); screen = 'home'; return render(); }
+  if (!scenario) {
+    if (getScenarioMetadata(run.scenarioId)) { requestScenarioContent(run.scenarioId, 'continue'); return; }
+    contentLoadError = { scenarioId: run.scenarioId, action: 'continue', message: 'The saved Adventure identity is not present in this release. Your save has not been changed.' };
+    return render();
+  }
   if (run.status === 'death') return renderDeath();
   if (run.status === 'success') return renderSuccess();
   const runScene = activeRunHomeScene();
@@ -1063,6 +1206,8 @@ window.addEventListener('storage', (event) => {
   render();
 });
 if (startupMigrationPending) void completeStartupMigration();
-render();
-if (!recoveryPanel) void flushPendingGlobalCompletions();
+void qaInitialization.then(() => { if (qaEnabled) render(); });
+if (state.run && getScenarioMetadata(state.run.scenarioId) && !loadedScenarios.has(state.run.scenarioId)) requestScenarioContent(state.run.scenarioId, 'startup');
+else render();
+if (!recoveryPanel && !contentLoadPending && !contentLoadError) void flushPendingGlobalCompletions();
 showLaunchSplash();

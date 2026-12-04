@@ -272,11 +272,14 @@ describe('adventure engine', () => {
   });
 
   it('never reaches an active non-ending state with zero available choices or revisits a scene', () => {
-    const queue: SaveData[] = [fresh()];
+    const queue: Array<SaveData | undefined> = [fresh()];
     const seenStates = new Set<string>();
     const deadEnds: string[] = [];
-    while (queue.length) {
-      const state = queue.shift()!;
+    let queueCursor = 0;
+    while (queueCursor < queue.length) {
+      const state = queue[queueCursor]!;
+      queue[queueCursor] = undefined;
+      queueCursor += 1;
       const run = state.run!;
       const key = JSON.stringify({ scene: run.sceneId, inventory: [...run.inventory].sort(), flags: [...run.flags].sort(), knowledge: [...state.character!.knowledge].sort() });
       if (seenStates.has(key)) continue;
