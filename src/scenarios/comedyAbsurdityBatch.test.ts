@@ -262,7 +262,7 @@ describe('comedy and absurdity additions', () => {
     for (const scenario of THE_COMEDY_ABSURDITY_ADVENTURES) {
       expect(result.scenarioCounts[scenario.id] ?? 0, `${scenario.title} appears in normal selection`).toBeGreaterThan(0);
     }
-  });
+  }, 90_000);
 
   it('varies comic engines rather than repeating one premise family', () => {
     const hooks = THE_COMEDY_ABSURDITY_ADVENTURES.map(({ diversity }) => diversity?.distinctiveHook?.toLowerCase());

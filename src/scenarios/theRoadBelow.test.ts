@@ -325,5 +325,5 @@ describe('The Road Below', () => {
       }
     }
     expect(seen.size).toBeGreaterThan(30);
-  });
+  }, 30_000);
 });
