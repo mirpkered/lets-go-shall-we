@@ -8,7 +8,7 @@ The implementation moves the 907 full Adventure graphs out of the initial JavaSc
 
 Five-run isolated Chromium measurements show materially faster title usability, first play and active-run resume across fast, typical-mobile and constrained-mobile emulation. On the final build, initial compressed JavaScript transfer fell from 1,222,102 bytes to 131,823 bytes (89.2%). Same-origin compressed transfer through first play was 399–413 KB. The source library, selector weights and seeded selection results are unchanged.
 
-Other targeted changes shorten the launch overlay, retain visible scene-heading focus after a choice, improve four small-text color pairs, and preserve all emitted lazy assets in release verification. Existing Phase 7 recovery controls and save-write authority were retained. Chromium exercised actual gameplay, recovery and nine layout profiles. Safari, physical iPhone, VoiceOver/TalkBack and field metrics remain unverified.
+Other targeted changes shorten the launch overlay, retain visible scene-heading focus after a choice, improve four small-text color pairs, and preserve all emitted lazy assets in release verification. Existing Phase 7 recovery controls and save-write authority were retained. Chromium exercised actual gameplay, recovery and nine layout profiles. The final verified publication is source `645cc428dbb845f3b89cf4f203a2cb4c6c5b1dcf`, with successful exact-main validation, artifact verification, Pages deployment, live rendering and isolated live persistence checks. Safari, physical iPhone, VoiceOver/TalkBack and field metrics remain unverified.
 
 ## B. Canonical baseline
 
@@ -18,6 +18,7 @@ Other targeted changes shorten the launch overlay, retain visible scene-heading 
 - Starting registry: 907 Adventures (832 Adventure, 59 Encounter, 16 Deep Exploration); Gear 74 definitions / 72 carryable; stable Knowledge 33.
 - Semantic ledger: 422 findings, 0 open. RC12: 144 assignments, 124 Adventures, 0 open.
 - Starting deployed JavaScript/CSS: 4,265,857 / 36,655 bytes. Phase 6 prior artifact was 4,227,132 / 34,264 bytes.
+- Final verified production entry/CSS: 643,829 / 36,825 bytes; QA chunk 13,088 bytes and content-quality chunk 5,496 bytes.
 - Environment: Windows, Node 24.20.0, npm 11.19.0, Chrome 157.0.8103.79. The exact registry, protected branch and production state were rechecked before implementation. Final dependency audits remained clean (0 known findings in full and production-only audit).
 - Existing evidence reused: Phase 7 save measurements and browser harness, Phase 6 supply-chain policy, 2026-12-02 performance and coverage artifacts. No historical library census was repeated.
 
@@ -138,21 +139,23 @@ No Adventure definition, source ID, scene ID, narrative, choice, requirement, de
 
 - Clean `npm ci`: passed; 45 packages added, 46 audited, 0 vulnerabilities.
 - Full and production-only `npm audit`: each reported 0 vulnerabilities.
-- `npm run test:release-tools`: 11/11 passed after fixture update.
+- `npm run test:release-tools`: 13/13 passed on final main, including lazy-asset live-verifier and dependency-free publisher-smoke regressions.
 - `npm run test:weekly-automation`: 9/9 passed.
 - `npm run validate:rc12`: 144 assignments, 124 Adventures, 0 open.
 - Targeted scenario-runtime and contrast tests: 9/9 passed.
 - Comedy batch: baseline 16/16 in 59.37s; optimized candidate 16/16 in 33.77s.
 - Isolated Chrome save-recovery/gameplay harness: passed all 11 assertion groups listed in §M.
 - Final clean-install `npm test -- --maxWorkers=1`: 144 files / 2,729 tests passed, 0 failed, 0 skipped; elapsed 777.52s on a heavily shared Windows host. A prior repeat hit the existing Bell-graph test's 30s bound; its FIFO traversal was made linear-time without changing order or assertions, then the targeted test and full suite passed.
-- Final `npm run build`: TypeScript and Vite passed; output contained 55 inventoried files (3 executable assets); 12 narrative excerpts absent from the eager entry. Entry JavaScript was 642.36 kB raw / 130.99 kB gzip; CSS 36.83 kB / 9.28 kB gzip; QA code 14.41 kB / 4.83 kB gzip. The existing raw chunk-size warning remains visible.
-- Final isolated `npm run test:save-recovery:browser -- --chrome <supported Chrome> --dist dist`: passed 11 assertion groups, including synthetic save recovery, QA isolation, interrupted story loading, nine viewport profiles and keyboard focus. The actual command is recorded in the terminal/CI invocation; no real save was used.
+- Final verified production artifact: 55 assets with source/tree identity, including 3 JavaScript assets (one entry plus two lazy chunks), 32 scenario-data groups, CSS, HTML, identity and static assets. The entry JavaScript is 643,829 bytes raw; CSS 36,825 bytes; QA chunk 13,088 bytes; content-quality chunk 5,496 bytes. The candidate build's Vite log reported approximately 131.52 kB gzip entry and 9.28 kB gzip CSS; the browser measured 131,823 compressed JS transfer bytes. The existing raw chunk-size warning remains visible.
+- Final isolated `npm run test:save-recovery:browser -- --chrome <supported Chrome> --dist dist`: passed 11 assertion groups, including synthetic save recovery, QA isolation, interrupted story loading, nine viewport profiles and keyboard focus. The verified publisher also passed its separate live synthetic persistence smoke in Chrome 158, covering interrupted content retry, viewport/keyboard behavior, Traveler save/reload, pending Gear reward reload, export/import/cancel, reward idempotence, QA separation, quota error, stale-tab conflict, malformed-save preservation and no uncaught errors. No real save was used.
 - Final `git diff --check`: passed. Full audit and production-only audit each reported 0 known vulnerabilities. No package or lockfile changes were made.
-- Exact registry and canonical definition comparisons are covered by the generated-index equivalence tests; RC12 is 144 assignments / 124 Adventures / 0 open. Release manifest and publisher integrity tests passed 11/11; weekly automation safeguards passed 9/9.
+- Exact registry and canonical definition comparisons are covered by the generated-index equivalence tests; RC12 is 144 assignments / 124 Adventures / 0 open. Release-tool and publisher integrity tests passed 13/13; weekly automation safeguards passed 9/9. Final exact-main `LGSW Validation` run `47403374544` passed the full suite, build, manifest, Chromium checks and artifact upload.
 
 ## Q. Source control and production
 
-Implementation branch: `codex/phase-8-mobile-performance-20261204`. Work began from an isolated worktree at exact main `c8cdb0f66ba0fb62dbd85b33aed0cb501ae3d30b`. Protected PR [#31](https://github.com/mirpkered/lets-go-shall-we/pull/31) is open; its genuine required `LGSW Validation` check passed for head `c9b29b43f6ec14ded6a092f0080c7095ef427535` in run `47395304487`. Protected merge, exact-main validation, publisher, Pages deployment and live verification remain pending. No local `dist` directory is considered a release artifact.
+Implementation began in an isolated worktree from exact main `c8cdb0f66ba0fb62dbd85b33aed0cb501ae3d30b`. Phase 8 implementation PR [#31](https://github.com/mirpkered/lets-go-shall-we/pull/31) merged as `2921a4f5b7b0d0d16167306ae80a9848147b8852`; its final PR validation passed in run `47397808971`. That release exposed a live-verifier assumption that every emitted JavaScript chunk must appear in HTML. Release-tool compatibility PR [#32](https://github.com/mirpkered/lets-go-shall-we/pull/32) added exact entry-reference checks while retaining SHA/size checks for every lazy asset; it merged as `0e6e3846fed8e762c7ef3d13ee1ce850f38b0e1c`, validated in run `47400454938`. The next publisher run revealed that the live browser smoke invoked an npm pre-hook that imports Vite in a publisher job without `node_modules`. Workflow correction PR [#33](https://github.com/mirpkered/lets-go-shall-we/pull/33) invokes the same Node-only harness directly; it merged as final deployed source `645cc428dbb845f3b89cf4f203a2cb4c6c5b1dcf`, validated in exact-main push run `47403374544`.
+
+Publisher run `47404129869` completed successfully. Final `gh-pages` is `0095fd4619bafb2fa5b38cebda1bb34d015efad1`, and Pages deployment `47404207452` succeeded. The live manifest reports source `645cc428dbb845f3b89cf4f203a2cb4c6c5b1dcf`, source tree `d3d55b7753cd4954e1e327b498ac5809efdb45ab`, validation run `47403374544`, registry count 907 and 55 verified assets. Production and QA rendered with the exact manifest; the live synthetic persistence smoke passed. All three code PRs retained the genuine required `validate` check; no bypass or force-push was used. This report-only update changes no runtime or build files, so the published artifact remains valid for the game source above.
 
 ## R. Human playtest guide
 
@@ -177,7 +180,7 @@ Implementation branch: `codex/phase-8-mobile-performance-20261204`. Work began f
 | Area | Status | Evidence / limitation |
 |---|---|---|
 | Repository, dependency health, RC12 | GREEN | Clean install, audits zero, protected baseline checks; 144/0 RC12. |
-| Production / live publication | AMBER until release section is updated | Requires merged exact-main artifact and live verification. |
+| Production / live publication | GREEN | Exact-main source `645cc428…`, validation `47403374544`, publisher `47404129869`, Pages deployment `47404207452`, live manifest and synthetic persistence smoke passed. |
 | Cold/warm startup and first Adventure | GREEN (lab) | Five runs/profile; §E. |
 | Initial dependency graph / total first-play transfer | GREEN | 89% less initial JS; 71–82% less critical transfer. |
 | Content integrity and failure handling | GREEN | Generated exact index, size/hash checks, retry without save mutation, all-assets release manifest. |
@@ -195,7 +198,7 @@ Implementation branch: `codex/phase-8-mobile-performance-20261204`. Work began f
 | Safari/WebKit / physical iPhone | UNMEASURED | Not available in this environment. |
 | Offline new-story access | AMBER | Uncached dynamic groups require network; retry preserves save. |
 | 1,000/1,500/2,000 story-text size | AMBER | Synthetic repeated content; future unique narrative not represented. |
-| Release integrity | GREEN after verified publication | Exact source/artifact/manifests/live state must be recorded below. |
+| Release integrity | GREEN | Complete 55-asset manifest, including lazy JS and scenario data, verified live; publisher and Pages deployment succeeded. |
 
 ## U. Eight-phase program closeout
 
@@ -208,7 +211,7 @@ Implementation branch: `codex/phase-8-mobile-performance-20261204`. Work began f
 | 5 — Continuity | Trail Compass and Fencing Pliers applications; existing Knowledge/Contact/Favor chains. | Deployed and preserved. |
 | 6 — Dependency health | Vite/Vitest remediation, strict installation policy and clean audits. | Deployed and preserved; current audits 0. |
 | 7 — Save recovery | Protected load/write, checkpoints, raw recovery, local export/import and conflict handling. | Deployed and browser-regression checked. |
-| 8 — Performance/accessibility | Lazy content groups, compact index, bounded cache, QA pagination, focus/contrast/splash fixes and complete asset inventory. | Phase 8 release status updated only after protected publication. |
+| 8 — Performance/accessibility | Lazy content groups, compact index, bounded cache, QA pagination, focus/contrast/splash fixes, complete asset inventory and live-verifier compatibility for lazy chunks. | Deployed from exact validated main through protected PRs #31–#33; live synthetic gameplay/persistence checks passed. Safari/device/assistive-tech confirmation remains human work. |
 
 Research, synthetic simulation and Chromium emulation are not substitutes for normal human play, iPhone/Safari or assistive-technology confirmation. The program did not complete Phase 2 unattended scheduling or eliminate all gameplay/economy/narrative questions.
 
