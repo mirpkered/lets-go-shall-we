@@ -82,6 +82,7 @@ This ruleset is living documentation. When authoring standards change, update th
 
 ## Now — trust and validate the expanded library
 
+- Keep the canonical Adventure registry as the only authoring source while maintaining its generated selector/save index, hash-verified content groups, complete release asset manifest, and searchable QA access; monitor cold first-play and active-resume measurements as the library grows. Follow [Performance and Accessibility](PERFORMANCE-AND-ACCESSIBILITY.md), and keep mobile/Safari and assistive-technology evidence separate from desktop emulation.
 - Continue hands-on playtesting across all 907 Adventures currently in the registered library; fix confirmed continuity, state, fairness, save, payoff, and reward defects surgically.
 - Use QA content-quality, diversity, and selector diagnostics as review aids; manually verify high-confidence findings instead of treating heuristic warnings as failures.
 - Track hands-on coverage separately from authored/test coverage so “registered” is not mistaken for “playtested.”

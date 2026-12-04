@@ -3,7 +3,7 @@ import { choose, meets, newCharacter, startRun } from '../engine';
 import { ITEMS, itemsOfClass } from '../items';
 import { KNOWLEDGE_FACTS } from '../knowledgeFacts';
 import { findScenarioGraphProblems } from '../scenarioGraph';
-import { renderQaPanel } from '../qaPanel';
+import { filterQaScenarios, renderQaPanel } from '../qaPanel';
 import { EMPTY_SAVE } from '../storage';
 import { SCENARIOS } from './index';
 import { WEEKLY_GREEN_PATH_ADVENTURES } from './weeklyGreenPathBatch';
@@ -68,6 +68,7 @@ describe('weekly green-path Adventure batch', () => {
 
   it('has complete acyclic graphs, reachable actions, and QA launch entries', () => {
     const qa = renderQaPanel(true, structuredClone(EMPTY_SAVE), SCENARIOS, ITEMS);
+    expect(qa).toContain('data-qa-scenario-search');
     for (const scenario of WEEKLY_GREEN_PATH_ADVENTURES) {
       expect(findScenarioGraphProblems(scenario), scenario.title).toEqual([]);
       for (const scene of Object.values(scenario.scenes)) {
@@ -80,7 +81,7 @@ describe('weekly green-path Adventure batch', () => {
           if (choice.hint) expect(choice.hint.length, `${scenario.id}.${scene.id}.${choice.id} hint`).toBeLessThanOrEqual(115);
         }
       }
-      expect(qa).toContain(`data-qa-start="${scenario.id}"`);
+      expect(filterQaScenarios(SCENARIOS, scenario.id).map(({ id }) => id)).toContain(scenario.id);
       exploreEveryRoute(scenario);
     }
   });

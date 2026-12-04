@@ -1,0 +1,1181 @@
+{
+  "source": "http://127.0.0.1:51576/lets-go-shall-we/",
+  "browser": "Chromium",
+  "coldProfile": "new temporary browser profile per repetition",
+  "gzipServer": true,
+  "viewport": "390x844 emulation",
+  "results": {
+    "fast": {
+      "repetitions": 5,
+      "throttle": {
+        "name": "fast",
+        "cpuRate": 1,
+        "latencyMs": 0,
+        "downloadBytesPerSecond": 0
+      },
+      "summary": {
+        "titleUsableMs": {
+          "p50": 4504.099999904633,
+          "p95": 4724.399999856949,
+          "samples": 5
+        },
+        "warmTitleUsableMs": {
+          "p50": 3839.7000000476837,
+          "p95": 3846.0999999046326,
+          "samples": 5
+        },
+        "firstPlayableMs": {
+          "p50": 5385.199999809265,
+          "p95": 5657.399999856949,
+          "samples": 5
+        },
+        "selectionToPlayableMs": {
+          "p50": 855.1999998092651,
+          "p95": 876.5999999046326,
+          "samples": 5
+        },
+        "choiceToResultMs": {
+          "p50": 11.099999904632568,
+          "p95": 11.699999809265137,
+          "samples": 5
+        },
+        "activeResumePlayableMs": {
+          "p50": 3866.2000000476837,
+          "p95": 3879.5,
+          "samples": 5
+        },
+        "storageWriteMs": {
+          "count": 15,
+          "p50": 0,
+          "p95": 0.6000001430511475,
+          "maxBytes": 1540
+        },
+        "storageReadMs": {
+          "count": 75,
+          "p50": 0,
+          "p95": 0.40000009536743164,
+          "maxBytes": 1540
+        },
+        "saveSerializationMs": {
+          "count": 10,
+          "p50": 0,
+          "p95": 0,
+          "maxBytes": 1326
+        }
+      },
+      "samples": [
+        {
+          "titleUsableMs": 4422,
+          "warmTitleUsableMs": 3831.7999999523163,
+          "firstPlayableMs": 5351.799999952316,
+          "selectionToPlayableMs": 876.5999999046326,
+          "choiceToResultMs": 11.299999952316284,
+          "activeResumePlayableMs": 3871.4000000953674,
+          "storageWrites": [
+            {
+              "key": "",
+              "durationMs": 0,
+              "bytes": 1195
+            },
+            {
+              "key": ".backup.v1",
+              "durationMs": 0.09999990463256836,
+              "bytes": 1525
+            },
+            {
+              "key": "",
+              "durationMs": 0,
+              "bytes": 1326
+            }
+          ],
+          "storageReads": [
+            {
+              "key": "",
+              "durationMs": 0.40000009536743164,
+              "bytes": 0
+            },
+            {
+              "key": ".backup.v1",
+              "durationMs": 0,
+              "bytes": 0
+            },
+            {
+              "key": ".backup-prior.v1",
+              "durationMs": 0,
+              "bytes": 0
+            },
+            {
+              "key": "",
+              "durationMs": 0,
+              "bytes": 0
+            },
+            {
+              "key": "",
+              "durationMs": 0,
+              "bytes": 1195
+            },
+            {
+              "key": "",
+              "durationMs": 0,
+              "bytes": 1195
+            },
+            {
+              "key": ".backup.v1",
+              "durationMs": 0,
+              "bytes": 0
+            },
+            {
+              "key": ".backup-prior.v1",
+              "durationMs": 0,
+              "bytes": 0
+            },
+            {
+              "key": "",
+              "durationMs": 0,
+              "bytes": 1195
+            },
+            {
+              "key": ".backup.v1",
+              "durationMs": 0,
+              "bytes": 0
+            },
+            {
+              "key": ".backup.v1",
+              "durationMs": 0,
+              "bytes": 0
+            },
+            {
+              "key": ".backup-prior.v1",
+              "durationMs": 0,
+              "bytes": 0
+            },
+            {
+              "key": ".backup-prior.v1",
+              "durationMs": 0,
+              "bytes": 0
+            },
+            {
+              "key": ".backup.v1",
+              "durationMs": 0,
+              "bytes": 1525
+            },
+            {
+              "key": "",
+              "durationMs": 0,
+              "bytes": 1326
+            }
+          ],
+          "saveSerializations": [
+            {
+              "durationMs": 0,
+              "bytes": 1195
+            },
+            {
+              "durationMs": 0,
+              "bytes": 1326
+            }
+          ],
+          "initial": {
+            "origin": "http://127.0.0.1:51576",
+            "navigation": {
+              "domContentLoadedMs": 652.5999999046326,
+              "loadEventMs": 918.5,
+              "transferBytes": 863
+            },
+            "totalTransferBytes": 1444031,
+            "javascriptTransferBytes": 1222102,
+            "cssTransferBytes": 9563,
+            "scenarioDataTransferBytes": 0,
+            "resourceCount": 5,
+            "decodedBytes": 4513932,
+            "longTaskCount": 1,
+            "maxLongTaskMs": 148,
+            "allNetworkEncodedBytes": 1611823,
+            "externalNetworkEncodedBytes": 167304,
+            "networkRequestCount": 11,
+            "externalNetworkRequestCount": 5,
+            "scriptDurationSeconds": 0.114404,
+            "taskDurationSeconds": 0.329226,
+            "jsHeapUsedBytes": 11813412
+          },
+          "warmTitle": {
+            "origin": "http://127.0.0.1:51576",
+            "navigation": {
+              "domContentLoadedMs": 67.60000014305115,
+              "loadEventMs": 136.29999995231628,
+              "transferBytes": 863
+            },
+            "totalTransferBytes": 212366,
+            "javascriptTransferBytes": 0,
+            "cssTransferBytes": 0,
+            "scenarioDataTransferBytes": 0,
+            "resourceCount": 5,
+            "decodedBytes": 4513932,
+            "longTaskCount": 2,
+            "maxLongTaskMs": 53,
+            "allNetworkEncodedBytes": 1824741,
+            "externalNetworkEncodedBytes": 167304,
+            "networkRequestCount": 22,
+            "externalNetworkRequestCount": 10,
+            "scriptDurationSeconds": 0.067976,
+            "taskDurationSeconds": 0.259334,
+            "jsHeapUsedBytes": 16643308
+          },
+          "firstPlayable": {
+            "origin": "http://127.0.0.1:51576",
+            "navigation": {
+              "domContentLoadedMs": 652.5999999046326,
+              "loadEventMs": 918.5,
+              "transferBytes": 863
+            },
+            "totalTransferBytes": 1444031,
+            "javascriptTransferBytes": 1222102,
+            "cssTransferBytes": 9563,
+            "scenarioDataTransferBytes": 0,
+            "resourceCount": 5,
+            "decodedBytes": 4513932,
+            "longTaskCount": 2,
+            "maxLongTaskMs": 828,
+            "allNetworkEncodedBytes": 1611823,
+            "externalNetworkEncodedBytes": 167304,
+            "networkRequestCount": 11,
+            "externalNetworkRequestCount": 5,
+            "scriptDurationSeconds": 0.941154,
+            "taskDurationSeconds": 1.191152,
+            "jsHeapUsedBytes": 11809792
+          },
+          "resume": {
+            "origin": "http://127.0.0.1:51576",
+            "navigation": {
+              "domContentLoadedMs": 67.60000014305115,
+              "loadEventMs": 136.29999995231628,
+              "transferBytes": 863
+            },
+            "totalTransferBytes": 212366,
+            "javascriptTransferBytes": 0,
+            "cssTransferBytes": 0,
+            "scenarioDataTransferBytes": 0,
+            "resourceCount": 5,
+            "decodedBytes": 4513932,
+            "longTaskCount": 2,
+            "maxLongTaskMs": 53,
+            "allNetworkEncodedBytes": 1824741,
+            "externalNetworkEncodedBytes": 167304,
+            "networkRequestCount": 22,
+            "externalNetworkRequestCount": 10,
+            "scriptDurationSeconds": 0.069263,
+            "taskDurationSeconds": 0.266264,
+            "jsHeapUsedBytes": 16669336
+          }
+        },
+        {
+          "titleUsableMs": 4504.399999856949,
+          "warmTitleUsableMs": 3839.7000000476837,
+          "firstPlayableMs": 5403.199999809265,
+          "selectionToPlayableMs": 855.1999998092651,
+          "choiceToResultMs": 11.699999809265137,
+          "activeResumePlayableMs": 3866.2000000476837,
+          "storageWrites": [
+            {
+              "key": "",
+              "durationMs": 0,
+              "bytes": 1210
+            },
+            {
+              "key": ".backup.v1",
+              "durationMs": 0,
+              "bytes": 1540
+            },
+            {
+              "key": "",
+              "durationMs": 0.6000001430511475,
+              "bytes": 1295
+            }
+          ],
+          "storageReads": [
+            {
+              "key": "",
+              "durationMs": 0.40000009536743164,
+              "bytes": 0
+            },
+            {
+              "key": ".backup.v1",
+              "durationMs": 0,
+              "bytes": 0
+            },
+            {
+              "key": ".backup-prior.v1",
+              "durationMs": 0,
+              "bytes": 0
+            },
+            {
+              "key": "",
+              "durationMs": 0,
+              "bytes": 0
+            },
+            {
+              "key": "",
+              "durationMs": 0,
+              "bytes": 1210
+            },
+            {
+              "key": "",
+              "durationMs": 0,
+              "bytes": 1210
+            },
+            {
+              "key": ".backup.v1",
+              "durationMs": 0,
+              "bytes": 0
+            },
+            {
+              "key": ".backup-prior.v1",
+              "durationMs": 0,
+              "bytes": 0
+            },
+            {
+              "key": "",
+              "durationMs": 0.09999990463256836,
+              "bytes": 1210
+            },
+            {
+              "key": ".backup.v1",
+              "durationMs": 0,
+              "bytes": 0
+            },
+            {
+              "key": ".backup.v1",
+              "durationMs": 0,
+              "bytes": 0
+            },
+            {
+              "key": ".backup-prior.v1",
+              "durationMs": 0,
+              "bytes": 0
+            },
+            {
+              "key": ".backup-prior.v1",
+              "durationMs": 0,
+              "bytes": 0
+            },
+            {
+              "key": ".backup.v1",
+              "durationMs": 0,
+              "bytes": 1540
+            },
+            {
+              "key": "",
+              "durationMs": 0,
+              "bytes": 1295
+            }
+          ],
+          "saveSerializations": [
+            {
+              "durationMs": 0,
+              "bytes": 1210
+            },
+            {
+              "durationMs": 0,
+              "bytes": 1295
+            }
+          ],
+          "initial": {
+            "origin": "http://127.0.0.1:51576",
+            "navigation": {
+              "domContentLoadedMs": 732.2999999523163,
+              "loadEventMs": 983.5999999046326,
+              "transferBytes": 863
+            },
+            "totalTransferBytes": 1459296,
+            "javascriptTransferBytes": 1222102,
+            "cssTransferBytes": 9563,
+            "scenarioDataTransferBytes": 0,
+            "resourceCount": 5,
+            "decodedBytes": 4529192,
+            "longTaskCount": 1,
+            "maxLongTaskMs": 138,
+            "allNetworkEncodedBytes": 1627088,
+            "externalNetworkEncodedBytes": 167304,
+            "networkRequestCount": 11,
+            "externalNetworkRequestCount": 5,
+            "scriptDurationSeconds": 0.116541,
+            "taskDurationSeconds": 0.328766,
+            "jsHeapUsedBytes": 11784260
+          },
+          "warmTitle": {
+            "origin": "http://127.0.0.1:51576",
+            "navigation": {
+              "domContentLoadedMs": 75.59999990463257,
+              "loadEventMs": 159.40000009536743,
+              "transferBytes": 863
+            },
+            "totalTransferBytes": 227631,
+            "javascriptTransferBytes": 0,
+            "cssTransferBytes": 0,
+            "scenarioDataTransferBytes": 0,
+            "resourceCount": 5,
+            "decodedBytes": 4529192,
+            "longTaskCount": 2,
+            "maxLongTaskMs": 63,
+            "allNetworkEncodedBytes": 1855271,
+            "externalNetworkEncodedBytes": 167304,
+            "networkRequestCount": 22,
+            "externalNetworkRequestCount": 10,
+            "scriptDurationSeconds": 0.072936,
+            "taskDurationSeconds": 0.267873,
+            "jsHeapUsedBytes": 16538080
+          },
+          "firstPlayable": {
+            "origin": "http://127.0.0.1:51576",
+            "navigation": {
+              "domContentLoadedMs": 732.2999999523163,
+              "loadEventMs": 983.5999999046326,
+              "transferBytes": 863
+            },
+            "totalTransferBytes": 1459296,
+            "javascriptTransferBytes": 1222102,
+            "cssTransferBytes": 9563,
+            "scenarioDataTransferBytes": 0,
+            "resourceCount": 5,
+            "decodedBytes": 4529192,
+            "longTaskCount": 2,
+            "maxLongTaskMs": 802,
+            "allNetworkEncodedBytes": 1627088,
+            "externalNetworkEncodedBytes": 167304,
+            "networkRequestCount": 11,
+            "externalNetworkRequestCount": 5,
+            "scriptDurationSeconds": 0.917353,
+            "taskDurationSeconds": 1.169553,
+            "jsHeapUsedBytes": 14985756
+          },
+          "resume": {
+            "origin": "http://127.0.0.1:51576",
+            "navigation": {
+              "domContentLoadedMs": 75.59999990463257,
+              "loadEventMs": 159.40000009536743,
+              "transferBytes": 863
+            },
+            "totalTransferBytes": 227631,
+            "javascriptTransferBytes": 0,
+            "cssTransferBytes": 0,
+            "scenarioDataTransferBytes": 0,
+            "resourceCount": 5,
+            "decodedBytes": 4529192,
+            "longTaskCount": 2,
+            "maxLongTaskMs": 63,
+            "allNetworkEncodedBytes": 1855271,
+            "externalNetworkEncodedBytes": 167304,
+            "networkRequestCount": 22,
+            "externalNetworkRequestCount": 10,
+            "scriptDurationSeconds": 0.07488,
+            "taskDurationSeconds": 0.277339,
+            "jsHeapUsedBytes": 16564548
+          }
+        },
+        {
+          "titleUsableMs": 4434.899999856949,
+          "warmTitleUsableMs": 3841.5,
+          "firstPlayableMs": 5304.200000047684,
+          "selectionToPlayableMs": 827.3000001907349,
+          "choiceToResultMs": 7.900000095367432,
+          "activeResumePlayableMs": 3854.5,
+          "storageWrites": [
+            {
+              "key": "",
+              "durationMs": 0.09999990463256836,
+              "bytes": 1207
+            },
+            {
+              "key": ".backup.v1",
+              "durationMs": 0.10000014305114746,
+              "bytes": 1537
+            },
+            {
+              "key": "",
+              "durationMs": 0,
+              "bytes": 1263
+            }
+          ],
+          "storageReads": [
+            {
+              "key": "",
+              "durationMs": 0.40000009536743164,
+              "bytes": 0
+            },
+            {
+              "key": ".backup.v1",
+              "durationMs": 0,
+              "bytes": 0
+            },
+            {
+              "key": ".backup-prior.v1",
+              "durationMs": 0,
+              "bytes": 0
+            },
+            {
+              "key": "",
+              "durationMs": 0,
+              "bytes": 0
+            },
+            {
+              "key": "",
+              "durationMs": 0,
+              "bytes": 1207
+            },
+            {
+              "key": "",
+              "durationMs": 0.09999990463256836,
+              "bytes": 1207
+            },
+            {
+              "key": ".backup.v1",
+              "durationMs": 0,
+              "bytes": 0
+            },
+            {
+              "key": ".backup-prior.v1",
+              "durationMs": 0,
+              "bytes": 0
+            },
+            {
+              "key": "",
+              "durationMs": 0.10000014305114746,
+              "bytes": 1207
+            },
+            {
+              "key": ".backup.v1",
+              "durationMs": 0,
+              "bytes": 0
+            },
+            {
+              "key": ".backup.v1",
+              "durationMs": 0,
+              "bytes": 0
+            },
+            {
+              "key": ".backup-prior.v1",
+              "durationMs": 0,
+              "bytes": 0
+            },
+            {
+              "key": ".backup-prior.v1",
+              "durationMs": 0,
+              "bytes": 0
+            },
+            {
+              "key": ".backup.v1",
+              "durationMs": 0,
+              "bytes": 1537
+            },
+            {
+              "key": "",
+              "durationMs": 0,
+              "bytes": 1263
+            }
+          ],
+          "saveSerializations": [
+            {
+              "durationMs": 0,
+              "bytes": 1207
+            },
+            {
+              "durationMs": 0,
+              "bytes": 1263
+            }
+          ],
+          "initial": {
+            "origin": "http://127.0.0.1:51576",
+            "navigation": {
+              "domContentLoadedMs": 668.2000000476837,
+              "loadEventMs": 960.3999998569489,
+              "transferBytes": 863
+            },
+            "totalTransferBytes": 1444031,
+            "javascriptTransferBytes": 1222102,
+            "cssTransferBytes": 9563,
+            "scenarioDataTransferBytes": 0,
+            "resourceCount": 5,
+            "decodedBytes": 4513932,
+            "longTaskCount": 1,
+            "maxLongTaskMs": 128,
+            "allNetworkEncodedBytes": 1611823,
+            "externalNetworkEncodedBytes": 167304,
+            "networkRequestCount": 11,
+            "externalNetworkRequestCount": 5,
+            "scriptDurationSeconds": 0.104511,
+            "taskDurationSeconds": 0.304556,
+            "jsHeapUsedBytes": 11836600
+          },
+          "warmTitle": {
+            "origin": "http://127.0.0.1:51576",
+            "navigation": {
+              "domContentLoadedMs": 78,
+              "loadEventMs": 156.20000004768372,
+              "transferBytes": 863
+            },
+            "totalTransferBytes": 212366,
+            "javascriptTransferBytes": 0,
+            "cssTransferBytes": 0,
+            "scenarioDataTransferBytes": 0,
+            "resourceCount": 5,
+            "decodedBytes": 4513932,
+            "longTaskCount": 2,
+            "maxLongTaskMs": 62,
+            "allNetworkEncodedBytes": 1824741,
+            "externalNetworkEncodedBytes": 167304,
+            "networkRequestCount": 22,
+            "externalNetworkRequestCount": 10,
+            "scriptDurationSeconds": 0.075369,
+            "taskDurationSeconds": 0.25769,
+            "jsHeapUsedBytes": 16682608
+          },
+          "firstPlayable": {
+            "origin": "http://127.0.0.1:51576",
+            "navigation": {
+              "domContentLoadedMs": 668.2000000476837,
+              "loadEventMs": 960.3999998569489,
+              "transferBytes": 863
+            },
+            "totalTransferBytes": 1444031,
+            "javascriptTransferBytes": 1222102,
+            "cssTransferBytes": 9563,
+            "scenarioDataTransferBytes": 0,
+            "resourceCount": 5,
+            "decodedBytes": 4513932,
+            "longTaskCount": 2,
+            "maxLongTaskMs": 786,
+            "allNetworkEncodedBytes": 1611823,
+            "externalNetworkEncodedBytes": 167304,
+            "networkRequestCount": 11,
+            "externalNetworkRequestCount": 5,
+            "scriptDurationSeconds": 0.888821,
+            "taskDurationSeconds": 1.131784,
+            "jsHeapUsedBytes": 11812544
+          },
+          "resume": {
+            "origin": "http://127.0.0.1:51576",
+            "navigation": {
+              "domContentLoadedMs": 78,
+              "loadEventMs": 156.20000004768372,
+              "transferBytes": 863
+            },
+            "totalTransferBytes": 212366,
+            "javascriptTransferBytes": 0,
+            "cssTransferBytes": 0,
+            "scenarioDataTransferBytes": 0,
+            "resourceCount": 5,
+            "decodedBytes": 4513932,
+            "longTaskCount": 2,
+            "maxLongTaskMs": 62,
+            "allNetworkEncodedBytes": 1824741,
+            "externalNetworkEncodedBytes": 167304,
+            "networkRequestCount": 22,
+            "externalNetworkRequestCount": 10,
+            "scriptDurationSeconds": 0.077754,
+            "taskDurationSeconds": 0.26815,
+            "jsHeapUsedBytes": 16708624
+          }
+        },
+        {
+          "titleUsableMs": 4724.399999856949,
+          "warmTitleUsableMs": 3846.0999999046326,
+          "firstPlayableMs": 5657.399999856949,
+          "selectionToPlayableMs": 861,
+          "choiceToResultMs": 10.299999952316284,
+          "activeResumePlayableMs": 3879.5,
+          "storageWrites": [
+            {
+              "key": "",
+              "durationMs": 0.09999990463256836,
+              "bytes": 1176
+            },
+            {
+              "key": ".backup.v1",
+              "durationMs": 0.10000014305114746,
+              "bytes": 1506
+            },
+            {
+              "key": "",
+              "durationMs": 0.09999990463256836,
+              "bytes": 1232
+            }
+          ],
+          "storageReads": [
+            {
+              "key": "",
+              "durationMs": 0.39999985694885254,
+              "bytes": 0
+            },
+            {
+              "key": ".backup.v1",
+              "durationMs": 0,
+              "bytes": 0
+            },
+            {
+              "key": ".backup-prior.v1",
+              "durationMs": 0,
+              "bytes": 0
+            },
+            {
+              "key": "",
+              "durationMs": 0,
+              "bytes": 0
+            },
+            {
+              "key": "",
+              "durationMs": 0,
+              "bytes": 1176
+            },
+            {
+              "key": "",
+              "durationMs": 0.09999990463256836,
+              "bytes": 1176
+            },
+            {
+              "key": ".backup.v1",
+              "durationMs": 0,
+              "bytes": 0
+            },
+            {
+              "key": ".backup-prior.v1",
+              "durationMs": 0,
+              "bytes": 0
+            },
+            {
+              "key": "",
+              "durationMs": 0,
+              "bytes": 1176
+            },
+            {
+              "key": ".backup.v1",
+              "durationMs": 0,
+              "bytes": 0
+            },
+            {
+              "key": ".backup.v1",
+              "durationMs": 0,
+              "bytes": 0
+            },
+            {
+              "key": ".backup-prior.v1",
+              "durationMs": 0,
+              "bytes": 0
+            },
+            {
+              "key": ".backup-prior.v1",
+              "durationMs": 0,
+              "bytes": 0
+            },
+            {
+              "key": ".backup.v1",
+              "durationMs": 0,
+              "bytes": 1506
+            },
+            {
+              "key": "",
+              "durationMs": 0,
+              "bytes": 1232
+            }
+          ],
+          "saveSerializations": [
+            {
+              "durationMs": 0,
+              "bytes": 1176
+            },
+            {
+              "durationMs": 0,
+              "bytes": 1232
+            }
+          ],
+          "initial": {
+            "origin": "http://127.0.0.1:51576",
+            "navigation": {
+              "domContentLoadedMs": 961.1999998092651,
+              "loadEventMs": 1249.0999999046326,
+              "transferBytes": 863
+            },
+            "totalTransferBytes": 1444031,
+            "javascriptTransferBytes": 1222102,
+            "cssTransferBytes": 9563,
+            "scenarioDataTransferBytes": 0,
+            "resourceCount": 5,
+            "decodedBytes": 4513932,
+            "longTaskCount": 1,
+            "maxLongTaskMs": 134,
+            "allNetworkEncodedBytes": 1611823,
+            "externalNetworkEncodedBytes": 167304,
+            "networkRequestCount": 11,
+            "externalNetworkRequestCount": 5,
+            "scriptDurationSeconds": 0.108755,
+            "taskDurationSeconds": 0.321451,
+            "jsHeapUsedBytes": 11760692
+          },
+          "warmTitle": {
+            "origin": "http://127.0.0.1:51576",
+            "navigation": {
+              "domContentLoadedMs": 78.5,
+              "loadEventMs": 157.40000009536743,
+              "transferBytes": 863
+            },
+            "totalTransferBytes": 212366,
+            "javascriptTransferBytes": 0,
+            "cssTransferBytes": 0,
+            "scenarioDataTransferBytes": 0,
+            "resourceCount": 5,
+            "decodedBytes": 4513932,
+            "longTaskCount": 2,
+            "maxLongTaskMs": 63,
+            "allNetworkEncodedBytes": 1824741,
+            "externalNetworkEncodedBytes": 167304,
+            "networkRequestCount": 22,
+            "externalNetworkRequestCount": 10,
+            "scriptDurationSeconds": 0.078966,
+            "taskDurationSeconds": 0.260007,
+            "jsHeapUsedBytes": 16547288
+          },
+          "firstPlayable": {
+            "origin": "http://127.0.0.1:51576",
+            "navigation": {
+              "domContentLoadedMs": 961.1999998092651,
+              "loadEventMs": 1249.0999999046326,
+              "transferBytes": 863
+            },
+            "totalTransferBytes": 1444031,
+            "javascriptTransferBytes": 1222102,
+            "cssTransferBytes": 9563,
+            "scenarioDataTransferBytes": 0,
+            "resourceCount": 5,
+            "decodedBytes": 4513932,
+            "longTaskCount": 2,
+            "maxLongTaskMs": 791,
+            "allNetworkEncodedBytes": 1611823,
+            "externalNetworkEncodedBytes": 167304,
+            "networkRequestCount": 11,
+            "externalNetworkRequestCount": 5,
+            "scriptDurationSeconds": 0.899157,
+            "taskDurationSeconds": 1.156257,
+            "jsHeapUsedBytes": 14991644
+          },
+          "resume": {
+            "origin": "http://127.0.0.1:51576",
+            "navigation": {
+              "domContentLoadedMs": 78.5,
+              "loadEventMs": 157.40000009536743,
+              "transferBytes": 863
+            },
+            "totalTransferBytes": 212366,
+            "javascriptTransferBytes": 0,
+            "cssTransferBytes": 0,
+            "scenarioDataTransferBytes": 0,
+            "resourceCount": 5,
+            "decodedBytes": 4513932,
+            "longTaskCount": 2,
+            "maxLongTaskMs": 63,
+            "allNetworkEncodedBytes": 1824741,
+            "externalNetworkEncodedBytes": 167304,
+            "networkRequestCount": 22,
+            "externalNetworkRequestCount": 10,
+            "scriptDurationSeconds": 0.080497,
+            "taskDurationSeconds": 0.267342,
+            "jsHeapUsedBytes": 16572792
+          }
+        },
+        {
+          "titleUsableMs": 4504.099999904633,
+          "warmTitleUsableMs": 3818.5,
+          "firstPlayableMs": 5385.199999809265,
+          "selectionToPlayableMs": 834.5999999046326,
+          "choiceToResultMs": 11.099999904632568,
+          "activeResumePlayableMs": 3853.2999999523163,
+          "storageWrites": [
+            {
+              "key": "",
+              "durationMs": 0,
+              "bytes": 1201
+            },
+            {
+              "key": ".backup.v1",
+              "durationMs": 0,
+              "bytes": 1531
+            },
+            {
+              "key": "",
+              "durationMs": 0,
+              "bytes": 1258
+            }
+          ],
+          "storageReads": [
+            {
+              "key": "",
+              "durationMs": 0.5,
+              "bytes": 0
+            },
+            {
+              "key": ".backup.v1",
+              "durationMs": 0.10000014305114746,
+              "bytes": 0
+            },
+            {
+              "key": ".backup-prior.v1",
+              "durationMs": 0,
+              "bytes": 0
+            },
+            {
+              "key": "",
+              "durationMs": 0.09999990463256836,
+              "bytes": 0
+            },
+            {
+              "key": "",
+              "durationMs": 0,
+              "bytes": 1201
+            },
+            {
+              "key": "",
+              "durationMs": 0,
+              "bytes": 1201
+            },
+            {
+              "key": ".backup.v1",
+              "durationMs": 0,
+              "bytes": 0
+            },
+            {
+              "key": ".backup-prior.v1",
+              "durationMs": 0,
+              "bytes": 0
+            },
+            {
+              "key": "",
+              "durationMs": 0,
+              "bytes": 1201
+            },
+            {
+              "key": ".backup.v1",
+              "durationMs": 0,
+              "bytes": 0
+            },
+            {
+              "key": ".backup.v1",
+              "durationMs": 0,
+              "bytes": 0
+            },
+            {
+              "key": ".backup-prior.v1",
+              "durationMs": 0,
+              "bytes": 0
+            },
+            {
+              "key": ".backup-prior.v1",
+              "durationMs": 0,
+              "bytes": 0
+            },
+            {
+              "key": ".backup.v1",
+              "durationMs": 0,
+              "bytes": 1531
+            },
+            {
+              "key": "",
+              "durationMs": 0,
+              "bytes": 1258
+            }
+          ],
+          "saveSerializations": [
+            {
+              "durationMs": 0,
+              "bytes": 1201
+            },
+            {
+              "durationMs": 0,
+              "bytes": 1258
+            }
+          ],
+          "initial": {
+            "origin": "http://127.0.0.1:51576",
+            "navigation": {
+              "domContentLoadedMs": 734,
+              "loadEventMs": 999.6999998092651,
+              "transferBytes": 863
+            },
+            "totalTransferBytes": 1460766,
+            "javascriptTransferBytes": 1222102,
+            "cssTransferBytes": 9563,
+            "scenarioDataTransferBytes": 0,
+            "resourceCount": 5,
+            "decodedBytes": 4530662,
+            "longTaskCount": 1,
+            "maxLongTaskMs": 140,
+            "allNetworkEncodedBytes": 1628558,
+            "externalNetworkEncodedBytes": 167304,
+            "networkRequestCount": 11,
+            "externalNetworkRequestCount": 5,
+            "scriptDurationSeconds": 0.113149,
+            "taskDurationSeconds": 0.321907,
+            "jsHeapUsedBytes": 11849852
+          },
+          "warmTitle": {
+            "origin": "http://127.0.0.1:51576",
+            "navigation": {
+              "domContentLoadedMs": 73.29999995231628,
+              "loadEventMs": 159.69999980926514,
+              "transferBytes": 863
+            },
+            "totalTransferBytes": 229101,
+            "javascriptTransferBytes": 0,
+            "cssTransferBytes": 0,
+            "scenarioDataTransferBytes": 0,
+            "resourceCount": 5,
+            "decodedBytes": 4530662,
+            "longTaskCount": 2,
+            "maxLongTaskMs": 60,
+            "allNetworkEncodedBytes": 1858211,
+            "externalNetworkEncodedBytes": 167304,
+            "networkRequestCount": 22,
+            "externalNetworkRequestCount": 10,
+            "scriptDurationSeconds": 0.073476,
+            "taskDurationSeconds": 0.255749,
+            "jsHeapUsedBytes": 16663560
+          },
+          "firstPlayable": {
+            "origin": "http://127.0.0.1:51576",
+            "navigation": {
+              "domContentLoadedMs": 734,
+              "loadEventMs": 999.6999998092651,
+              "transferBytes": 863
+            },
+            "totalTransferBytes": 1460766,
+            "javascriptTransferBytes": 1222102,
+            "cssTransferBytes": 9563,
+            "scenarioDataTransferBytes": 0,
+            "resourceCount": 5,
+            "decodedBytes": 4530662,
+            "longTaskCount": 2,
+            "maxLongTaskMs": 791,
+            "allNetworkEncodedBytes": 1628558,
+            "externalNetworkEncodedBytes": 167304,
+            "networkRequestCount": 11,
+            "externalNetworkRequestCount": 5,
+            "scriptDurationSeconds": 0.902058,
+            "taskDurationSeconds": 1.149035,
+            "jsHeapUsedBytes": 11809652
+          },
+          "resume": {
+            "origin": "http://127.0.0.1:51576",
+            "navigation": {
+              "domContentLoadedMs": 73.29999995231628,
+              "loadEventMs": 159.69999980926514,
+              "transferBytes": 863
+            },
+            "totalTransferBytes": 229101,
+            "javascriptTransferBytes": 0,
+            "cssTransferBytes": 0,
+            "scenarioDataTransferBytes": 0,
+            "resourceCount": 5,
+            "decodedBytes": 4530662,
+            "longTaskCount": 2,
+            "maxLongTaskMs": 60,
+            "allNetworkEncodedBytes": 1858211,
+            "externalNetworkEncodedBytes": 167304,
+            "networkRequestCount": 22,
+            "externalNetworkRequestCount": 10,
+            "scriptDurationSeconds": 0.074964,
+            "taskDurationSeconds": 0.266573,
+            "jsHeapUsedBytes": 16689596
+          }
+        }
+      ],
+      "qaPicker": {
+        "repetitions": 3,
+        "readyMs": {
+          "p50": 1886.0999999046326,
+          "p95": 1903.5999999046326,
+          "samples": 3
+        },
+        "samples": [
+          {
+            "pickerReadyMs": 1867.8000001907349,
+            "resultCount": "907 of 907",
+            "metrics": {
+              "origin": "http://127.0.0.1:51576",
+              "navigation": {
+                "domContentLoadedMs": 1646.5,
+                "loadEventMs": 0,
+                "transferBytes": 863
+              },
+              "totalTransferBytes": 1460384,
+              "javascriptTransferBytes": 1222102,
+              "cssTransferBytes": 9563,
+              "scenarioDataTransferBytes": 0,
+              "resourceCount": 4,
+              "decodedBytes": 4530570,
+              "longTaskCount": 1,
+              "maxLongTaskMs": 1171,
+              "allNetworkEncodedBytes": 1462196,
+              "externalNetworkEncodedBytes": 1260,
+              "networkRequestCount": 6,
+              "externalNetworkRequestCount": 1,
+              "scriptDurationSeconds": 0.958194,
+              "taskDurationSeconds": 1.20647,
+              "jsHeapUsedBytes": 11969852
+            }
+          },
+          {
+            "pickerReadyMs": 1903.5999999046326,
+            "resultCount": "907 of 907",
+            "metrics": {
+              "origin": "http://127.0.0.1:51576",
+              "navigation": {
+                "domContentLoadedMs": 1671.5,
+                "loadEventMs": 0,
+                "transferBytes": 863
+              },
+              "totalTransferBytes": 1451833,
+              "javascriptTransferBytes": 1222102,
+              "cssTransferBytes": 9563,
+              "scenarioDataTransferBytes": 0,
+              "resourceCount": 4,
+              "decodedBytes": 4522024,
+              "longTaskCount": 1,
+              "maxLongTaskMs": 1180,
+              "allNetworkEncodedBytes": 1453644,
+              "externalNetworkEncodedBytes": 1260,
+              "networkRequestCount": 6,
+              "externalNetworkRequestCount": 1,
+              "scriptDurationSeconds": 0.955994,
+              "taskDurationSeconds": 1.21613,
+              "jsHeapUsedBytes": 12001436
+            }
+          },
+          {
+            "pickerReadyMs": 1886.0999999046326,
+            "resultCount": "907 of 907",
+            "metrics": {
+              "origin": "http://127.0.0.1:51576",
+              "navigation": {
+                "domContentLoadedMs": 1627.8999998569489,
+                "loadEventMs": 0,
+                "transferBytes": 863
+              },
+              "totalTransferBytes": 1450363,
+              "javascriptTransferBytes": 1222102,
+              "cssTransferBytes": 9563,
+              "scenarioDataTransferBytes": 0,
+              "resourceCount": 4,
+              "decodedBytes": 4520554,
+              "longTaskCount": 1,
+              "maxLongTaskMs": 1222,
+              "allNetworkEncodedBytes": 1452174,
+              "externalNetworkEncodedBytes": 1260,
+              "networkRequestCount": 6,
+              "externalNetworkRequestCount": 1,
+              "scriptDurationSeconds": 0.972502,
+              "taskDurationSeconds": 1.263817,
+              "jsHeapUsedBytes": 11961224
+            }
+          }
+        ]
+      }
+    }
+  }
+}

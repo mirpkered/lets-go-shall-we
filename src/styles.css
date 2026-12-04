@@ -5,14 +5,14 @@
 html { min-height: 100%; background:#0b0b0a; }
 body { margin:0; min-width:0; min-height:100vh; min-height:100dvh; background-color:#0b0b0a; background-image:radial-gradient(ellipse at 50% 5%,#bd87333d 0,transparent 43%),radial-gradient(ellipse at 78% 23%,#8ea5bd1c 0,transparent 31%),linear-gradient(180deg,#080a0d61 0%,#090b0d8c 52%,#08090bd6 100%),url('./assets/adventure-backdrop.svg'); background-size:cover,cover,cover,cover; background-position:center,center,center,center; background-repeat:no-repeat; }
 #app[data-launch-pending] { visibility:hidden; }
-#app[data-launch-revealing] { visibility:visible; opacity:0; animation:launch-app-reveal 600ms ease-out forwards; }
+#app[data-launch-revealing] { visibility:visible; opacity:0; animation:launch-app-reveal 450ms ease-out forwards; }
 html[data-launch-pending],html[data-launch-pending] body,body[data-launch-pending] { background:#fff !important; }
 .launch-splash { position:fixed; z-index:1000; inset:0; display:grid; place-items:center; box-sizing:border-box; padding:max(24px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left)); background:#fff; opacity:0; }
 .launch-splash-logo { display:block; width:min(72vw, 410px); max-height:min(58dvh, 520px); height:auto; object-fit:contain; }
-.launch-splash.is-entering { animation:launch-splash-enter 750ms ease-out forwards; }
-.launch-splash.is-fading-to-black { animation:launch-splash-to-black 850ms ease-in-out forwards; }
+.launch-splash.is-entering { animation:launch-splash-enter 250ms ease-out forwards; }
+.launch-splash.is-fading-to-black { animation:launch-splash-to-black 300ms ease-in-out forwards; }
 .launch-splash.is-black { opacity:1; filter:brightness(0); }
-.launch-splash.is-revealing-app { animation:launch-splash-reveal 750ms ease-out forwards; }
+.launch-splash.is-revealing-app { animation:launch-splash-reveal 450ms ease-out forwards; }
 @keyframes launch-splash-enter { to { opacity:1; } }
 @keyframes launch-splash-to-black { from { opacity:1; filter:brightness(1); } to { opacity:1; filter:brightness(0); } }
 @keyframes launch-splash-reveal { from { opacity:1; filter:brightness(0); } to { opacity:0; filter:brightness(0); visibility:hidden; } }
@@ -31,7 +31,7 @@ svg { width:1.25rem; height:1.25rem; fill:none; stroke:currentColor; stroke-widt
 .qa-home-scene small { color:#a49a88; font-size:.72rem; line-height:1.35; }
 .qa-home-scene-actions { display:flex; flex:0 0 auto; gap:.4rem; }
 .qa-home-scene-actions button { min-width:3.75rem; min-height:44px; padding:.45rem; border:1px solid #665438; background:#201c15; color:#e4d8c1; font:inherit; font-size:.72rem; cursor:pointer; }
-footer { margin-top:auto; padding:2.5rem .2rem .25rem; display:flex; justify-content:space-between; color:#706a60; font-size:.68rem; letter-spacing:.09em; text-transform:uppercase; }
+footer { margin-top:auto; padding:2.5rem .2rem .25rem; display:flex; justify-content:space-between; color:#a69f91; font-size:.68rem; letter-spacing:.09em; text-transform:uppercase; }
 .centered { justify-content:center; }
 .eyebrow { color:var(--brass); font-size:.74rem; font-weight:700; letter-spacing:.15em; text-transform:uppercase; }
 h1,h2,p { margin-top:0; }
@@ -79,7 +79,7 @@ h1,h2 { font-family:'IM Fell English', Georgia, serif; font-weight:400; }
 .start-card { padding:1.5rem; border:1px solid #4a4133; background:linear-gradient(145deg,#211e18,#161512); box-shadow:0 1.2rem 3rem #0008; }
 .traveler-status { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:.35rem .75rem; margin:.65rem auto 0; padding:.5rem .7rem; border-bottom:1px solid #c59a4a38; color:#b8ad99; font-size:.76rem; text-align:center; }
 .traveler-status strong { color:#d8c69f; font-weight:600; }
-.traveler-status small { color:#847b6b; }
+.traveler-status small { color:#a69f91; }
 .start-card p { color:#c7beae; line-height:1.55; }
 .adventure-select > .eyebrow { margin-bottom:.65rem; }
 .scenario-list { display:grid; gap:1rem; }
@@ -100,7 +100,7 @@ h1,h2 { font-family:'IM Fell English', Georgia, serif; font-weight:400; }
 .home-tools button { min-height:4.5rem; padding:.8rem; display:grid; grid-template-columns:auto 1fr; grid-template-rows:1fr 1fr; gap:0 .75rem; align-items:center; text-align:left; color:#d7cfbf; border:1px solid #2f2c27; background:#11110f; cursor:pointer; }
 .home-tools svg,.retire-icon { grid-row:1/3; width:1.5rem; color:#ac8a4d; font-size:1.5rem; }
 .home-tools span { font-weight:700; }
-.home-tools small { color:#777166; }
+.home-tools small { color:#a69f91; }
 .global-completions { margin:.9rem 0 0; padding:.55rem .7rem; color:#958c7d; font-size:.72rem; line-height:1.45; text-align:center; letter-spacing:.025em; }
 .utility-links { display:flex; justify-content:center; align-items:center; gap:.8rem; width:fit-content; margin:1rem auto .2rem; }
 .home-screen > .utility-links { flex:none; margin:auto auto .35rem; padding-top:.55rem; }
@@ -148,7 +148,7 @@ h1,h2 { font-family:'IM Fell English', Georgia, serif; font-weight:400; }
 .resume-card h1 { font-size:2.5rem; margin:.5rem 0 .75rem; }
 .resume-card p { color:#bdb5a7; line-height:1.6; }
 .stack { display:grid; gap:.8rem; margin-top:1.5rem; }
-.fine-print { margin:1.25rem 0 0!important; color:#777066!important; font-size:.76rem; line-height:1.5!important; }
+.fine-print { margin:1.25rem 0 0!important; color:#a69f91!important; font-size:.76rem; line-height:1.5!important; }
 .play-header,.subhead { display:flex; align-items:center; justify-content:space-between; gap:1rem; padding-bottom:1rem; border-bottom:1px solid #292621; }
 .run-background { position:relative; isolation:isolate; background:transparent; }
 .run-background::before { content:''; position:fixed; z-index:-1; inset:0; pointer-events:none; background-color:#0b0c0f; background-image:linear-gradient(180deg,#080a0d70 0%,#090b0d82 48%,#08090ba3 100%),var(--home-scene-art); background-size:cover,cover; background-position:center,var(--home-scene-position,50% 50%); background-repeat:no-repeat; }
@@ -279,6 +279,7 @@ h1,h2 { font-family:'IM Fell English', Georgia, serif; font-weight:400; }
 .qa-search-row { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:.5rem; }
 .qa-search-row input { min-width:0; min-height:3rem; padding:.55rem .7rem; border:1px solid #6d5632; background:#171511; color:#eee8da; font-size:16px; }
 .qa-search-row button { min-width:4rem; min-height:3rem; padding:.55rem .7rem; border:1px solid #51442f; background:#201c15; color:#e4d8c1; cursor:pointer; }
+.qa-scenario-picker > [data-qa-picker-more] { min-height:44px; margin-top:.5rem; padding:.55rem .75rem; border:1px solid #51442f; background:#201c15; color:#e4d8c1; cursor:pointer; }
 .qa-scenario-count { margin:0; color:#aaa08e; font-variant-numeric:tabular-nums; }
 .qa-empty-search { margin:.25rem 0; color:#d9cfbd; }
 

@@ -1,8 +1,8 @@
 import type { SaveData } from './types';
-import { getScenario } from './scenarios';
-import { countQualifyingStoryTransitions, pickRunRandomSelections } from './engine';
+import { getScenarioMetadata, hasScenarioScene } from './scenarioRuntime';
+import { pickRunRandomSelections } from './engine';
 import { CATEGORY_HISTORY_WINDOW, primaryScenarioCategory, RECENT_SCENARIO_WINDOW } from './scenarioSelection';
-import { scenarioRiskTier, RISK_TIERS } from './riskClassification';
+import { RISK_TIERS } from './riskClassification';
 import { inventoryClass, ITEMS, STARTING_ITEMS } from './items';
 import type { ItemCondition, PersistentItemState, TravelerContact, TravelerFavor } from './types';
 import { LEGACY_CONTINUITY_MIGRATIONS, LEGACY_HISTORY_FROM_KNOWLEDGE_MIGRATIONS } from './travelerContinuity';
@@ -281,7 +281,7 @@ function normalizeParsedSave(value: SaveData, requireResolvableRun = false): Nor
       if (parsed.character.quickExitCreditRemainder !== quickExitRemainder) migrated = true;
       parsed.character.quickExitCreditRemainder = quickExitRemainder;
       if (!Array.isArray(parsed.character.scenarioCategoryHistory)) {
-        const activeScenario = parsed.run?.status === 'active' && !parsed.run.qaMode ? getScenario(parsed.run.scenarioId) : undefined;
+        const activeScenario = parsed.run?.status === 'active' && !parsed.run.qaMode ? getScenarioMetadata(parsed.run.scenarioId) : undefined;
         parsed.character.scenarioCategoryHistory = activeScenario ? [primaryScenarioCategory(activeScenario)] : [];
         migrated = true;
       }
@@ -332,11 +332,11 @@ function normalizeParsedSave(value: SaveData, requireResolvableRun = false): Nor
         parsed.run.authoredEndingRecorded = true;
         migrated = true;
       }
-      const scenario = getScenario(parsed.run.scenarioId);
-      if (!parsed.run.riskTier && scenario) { parsed.run.riskTier = scenarioRiskTier(scenario); migrated = true; }
+      const scenario = getScenarioMetadata(parsed.run.scenarioId);
+      if (!parsed.run.riskTier && scenario) { parsed.run.riskTier = scenario.selectionRiskTier; migrated = true; }
       if (!Number.isFinite(parsed.run.qualifyingStoryTransitions)) {
-        parsed.run.qualifyingStoryTransitions = scenario
-          ? countQualifyingStoryTransitions(scenario, parsed.run.visitedSceneIds)
+        parsed.run.qualifyingStoryTransitions = scenario && Array.isArray(parsed.run.visitedSceneIds) && parsed.run.visitedSceneIds.length > 1
+          ? parsed.run.visitedSceneIds.slice(1).filter((sceneId) => scenario.sceneIds.includes(sceneId) && !scenario.nonQualifyingSceneIds.includes(sceneId)).length
           : 0;
         migrated = true;
       }
@@ -380,7 +380,7 @@ function normalizeParsedSave(value: SaveData, requireResolvableRun = false): Nor
         parsed.run.randomSelections = pickRunRandomSelections(scenario);
         migrated = true;
       }
-      if (parsed.run.status === 'active' && parsed.run.scenarioId === 'broken-bell' && scenario && !scenario.scenes[parsed.run.sceneId]) {
+      if (parsed.run.status === 'active' && parsed.run.scenarioId === 'broken-bell' && scenario && !hasScenarioScene(parsed.run.scenarioId, parsed.run.sceneId)) {
         parsed.run.sceneId = 'legacyResume';
         parsed.run.visitedSceneIds = [...new Set([...parsed.run.visitedSceneIds, 'legacyResume'])];
         parsed.run.message = 'Your earlier search is preserved. Continue from the passage below the chapel.';
@@ -398,8 +398,8 @@ function normalizeParsedSave(value: SaveData, requireResolvableRun = false): Nor
     }
     if (Array.isArray(parsed.recentEasterEggIds)) parsed.recentEasterEggIds = [...new Set(parsed.recentEasterEggIds.filter((id): id is string => typeof id === 'string'))].slice(0, 6);
     if (requireResolvableRun && parsed.run && parsed.run.status !== 'death') {
-      const scenario = getScenario(parsed.run.scenarioId);
-      if (!scenario || !scenario.scenes[parsed.run.sceneId]) throw new SaveLoadError('INVALID', 'The active Adventure or scene is not available in this build. The original save was preserved.');
+      const scenario = getScenarioMetadata(parsed.run.scenarioId);
+      if (!scenario || !hasScenarioScene(parsed.run.scenarioId, parsed.run.sceneId)) throw new SaveLoadError('INVALID', 'The active Adventure or scene is not available in this build. The original save was preserved.');
     }
     return { data: parsed, migrated };
 }
@@ -450,8 +450,8 @@ export function validateSaveData(value: unknown, key = KEY): { data: SaveData; m
   assertRequiredSaveStructure(value);
   const normalized = normalizeParsedSave(structuredClone(value) as SaveData);
   if (normalized.data.run && normalized.data.run.status !== 'death') {
-    const scenario = getScenario(normalized.data.run.scenarioId);
-    if (!scenario || !scenario.scenes[normalized.data.run.sceneId]) throw new SaveLoadError('INVALID', 'The imported active Adventure or scene is not available in this build.');
+    const scenario = getScenarioMetadata(normalized.data.run.scenarioId);
+    if (!scenario || !hasScenarioScene(normalized.data.run.scenarioId, normalized.data.run.sceneId)) throw new SaveLoadError('INVALID', 'The imported active Adventure or scene is not available in this build.');
   }
   saveNamespace(key);
   return normalized;

@@ -46,9 +46,11 @@ function pagesRunFor(sha) {
 
 async function wait(milliseconds) { await new Promise(resolve => setTimeout(resolve, milliseconds)); }
 
-export function staleApplicationAssets(previousPaths, nextPaths) {
-  const keep = new Set(nextPaths);
-  return previousPaths.filter(file => /^assets\/index-[\w-]+\.(?:js|css)$/.test(file) && !keep.has(file));
+export function staleApplicationAssets(previousPaths, nextPaths, preservedPaths = []) {
+  const keep = new Set([...nextPaths, ...preservedPaths]);
+  const versionedApplicationAsset = /^assets\/index-[\w-]+\.(?:js|css)$/;
+  const versionedScenarioContent = /^scenario-data\/g-[0-9a-f]{2}-[0-9a-f]{20}\.json$/;
+  return previousPaths.filter(file => (versionedApplicationAsset.test(file) || versionedScenarioContent.test(file)) && !keep.has(file));
 }
 
 export function isCanonicalOrigin(value) {
@@ -118,15 +120,18 @@ async function publish(args) {
   const pagesTree = path.join(parent, 'pages');
   try {
     run('git', ['worktree', 'add', '--detach', pagesTree, 'origin/gh-pages']);
-    const previousPaths = (await filesUnder(pagesTree)).filter(file => /^assets\/index-[\w-]+\.(?:js|css)$/.test(file));
+    const previousPaths = await filesUnder(pagesTree);
     const nextPaths = manifest.assets.filter(asset => asset.kind === 'javascript' || asset.kind === 'stylesheet').map(asset => asset.path.replaceAll('\\', '/'));
-    for (const stale of staleApplicationAssets(previousPaths, nextPaths)) await rm(path.join(pagesTree, stale), { force: true });
+    const preservedScenarioPaths = previousManifest
+      ? (JSON.parse(previousManifest).assets ?? []).filter(asset => asset.kind === 'scenario-data').map(asset => asset.path.replaceAll('\\', '/'))
+      : [];
+    for (const stale of staleApplicationAssets(previousPaths, [...nextPaths, ...sourcePaths.map(file => file.replaceAll('\\', '/'))], preservedScenarioPaths)) await rm(path.join(pagesTree, stale), { force: true });
     await cp(artifactDir, pagesTree, { recursive: true, force: true });
     run('git', ['add', '-A'], pagesTree);
     const changed = run('git', ['diff', '--cached', '--name-only'], pagesTree).split(/\r?\n/).filter(Boolean);
     const expectedFiles = new Set(sourcePaths.map(file => file.replaceAll('\\', '/')));
     for (const file of changed) {
-      if (!expectedFiles.has(file) && !staleApplicationAssets([file], nextPaths).includes(file)) throw new Error(`Refusing to publish unexpected generated change: ${file}`);
+      if (!expectedFiles.has(file) && !staleApplicationAssets([file], [...nextPaths, ...sourcePaths.map(file => file.replaceAll('\\', '/'))], preservedScenarioPaths).includes(file)) throw new Error(`Refusing to publish unexpected generated change: ${file}`);
     }
     if (!changed.length) throw new Error('The generated release differs from the current manifest but produces no publishable file change.');
     run('git', ['config', 'user.name', 'github-actions[bot]'], pagesTree);

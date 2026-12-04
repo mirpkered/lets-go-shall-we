@@ -5,7 +5,7 @@ import { analyzeScenarioLibrary, validateScenarioMetadata } from '../scenarioDiv
 import { findScenarioGraphProblems } from '../scenarioGraph';
 import { scenarioRiskTier } from '../riskClassification';
 import { simulateScenarioSelection } from '../scenarioSelection';
-import { renderQaPanel } from '../qaPanel';
+import { filterQaScenarios, renderQaPanel } from '../qaPanel';
 import { ITEMS } from '../items';
 import { EMPTY_SAVE, loadSave, saveGame } from '../storage';
 import { LOTTE_PIE_CONTACT, NESSA_CONTACT, NESSA_MEAL_FAVOR, OUTCOME_HISTORY_FLAGS } from '../travelerContinuity';
@@ -147,7 +147,8 @@ describe('surprise anthology and library gap-fill', () => {
     expect(ANTHOLOGY.filter(({ diversity }) => diversity?.activities?.includes('communication/witness')).length).toBeGreaterThanOrEqual(5);
     expect(SCENARIOS.slice(370, 408).map(({ id }) => id)).toEqual(ANTHOLOGY.map(({ id }) => id));
     const qaMarkup = renderQaPanel(true, structuredClone(EMPTY_SAVE), SCENARIOS, ITEMS);
-    for (const scenario of ANTHOLOGY) expect(qaMarkup).toContain(`data-qa-start="${scenario.id}"`);
+    expect(qaMarkup).toContain('data-qa-scenario-search');
+    for (const scenario of ANTHOLOGY) expect(filterQaScenarios(SCENARIOS, scenario.id).map(({ id }) => id)).toContain(scenario.id);
   });
 
   it('uses individually authored forward-only graphs with no active dead ends, unresolved labels, or oversized choice screens', () => {

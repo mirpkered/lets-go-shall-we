@@ -1,11 +1,11 @@
 export const NORMAL_SPLASH_TIMING = {
-  holdingMs: 750,
-  fadeToBlackMs: 1950,
-  blackHoldMs: 2800,
-  revealOverlayMs: 3000,
-  revealAppMs: 3150,
-  completeMs: 3750,
-  failOpenMs: 4550,
+  holdingMs: 250,
+  fadeToBlackMs: 250,
+  blackHoldMs: 550,
+  revealOverlayMs: 600,
+  revealAppMs: 700,
+  completeMs: 1100,
+  failOpenMs: 1500,
 } as const;
 
 export const REDUCED_MOTION_SPLASH_TIMING = {

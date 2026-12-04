@@ -1,5 +1,7 @@
 node_modules/
 dist/
+src/generated/
+public/scenario-data/
 .DS_Store
 *.log
 .vite/

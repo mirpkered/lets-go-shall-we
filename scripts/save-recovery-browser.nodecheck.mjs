@@ -185,8 +185,18 @@ async function runSaveRecoveryBrowserCheck({ chrome, dist, baseUrl }) {
     const initial = await openPage(browser.port, root);
     pages.push(initial);
     await waitFor(() => initial.evaluate(`document.querySelector('#begin') && !document.querySelector('.launch-splash')`), 'normal-mode new Traveler screen');
+    await initial.evaluate(`(()=>{const original=window.fetch.bind(window);let failed=false;window.fetch=async(input,init)=>{const url=typeof input==='string'?input:input instanceof URL?input.href:input.url;if(!failed&&url.includes('/scenario-data/')){failed=true;return new Response('synthetic interrupted content request',{status:503})}return original(input,init)}})()`);
     await initial.click('#begin');
-    await waitFor(() => initial.evaluate(`Boolean(document.querySelector('.playing'))`), 'new Traveler Adventure start');
+    await waitFor(() => initial.evaluate(`Boolean(document.querySelector('#retry-adventure-content') || document.querySelector('.playing'))`), 'Adventure load or safe retry screen');
+    const hasRetry = await initial.evaluate(`Boolean(document.querySelector('#retry-adventure-content'))`);
+    if (hasRetry) {
+      assert.equal(await initial.evaluate(`localStorage.getItem(${JSON.stringify(SAVE_KEY)})`), null, 'failed content loading must not create or replace a save');
+      assert.match(await initial.evaluate(`document.querySelector('.recovery-screen').innerText`), /save remains intact|progress has not changed/i);
+      await initial.click('#retry-adventure-content');
+      results.assertions.push('interrupted Adventure content load preserves the selected journey and retries safely');
+    }
+    await waitFor(() => initial.evaluate(`Boolean(document.querySelector('.playing') || document.querySelector('#retry-adventure-content'))`), 'new Traveler Adventure start or safe retry failure');
+    assert.equal(await initial.evaluate(`Boolean(document.querySelector('.playing'))`), true, `Adventure retry should complete without changing progress. ${await initial.evaluate(`document.querySelector('.recovery-screen')?.innerText ?? ''`)}`);
     let firstSave;
     for (let attempt = 0; attempt < 8; attempt += 1) {
       await initial.click('[data-choice]');
@@ -217,6 +227,26 @@ async function runSaveRecoveryBrowserCheck({ chrome, dist, baseUrl }) {
     await initial.click('#inventory');
     assert.equal(await initial.evaluate(`Boolean(document.querySelector('.inventory-panel'))`), true, 'inventory must remain reachable after reload');
     await initial.click('#closeInventory');
+    for (const viewport of [
+      { width: 320, height: 568 }, { width: 320, height: 720 }, { width: 375, height: 667 },
+      { width: 390, height: 844 }, { width: 393, height: 852 }, { width: 430, height: 932 },
+      { width: 844, height: 390 }, { width: 768, height: 1024 }, { width: 1280, height: 800 },
+    ]) {
+      await initial.call('Emulation.setDeviceMetricsOverride', { ...viewport, deviceScaleFactor: 1, mobile: true });
+      const layout = await initial.evaluate(`({width:innerWidth,scrollWidth:document.documentElement.scrollWidth,choices:[...document.querySelectorAll('[data-choice]')].map(button=>Math.round(button.getBoundingClientRect().height))})`);
+      assert.equal(layout.scrollWidth <= layout.width, true, `gameplay overflows horizontally at ${viewport.width}x${viewport.height}`);
+      assert.equal(layout.choices.every((height) => height >= 44), true, `an Adventure choice is smaller than the preferred 44px touch target at ${viewport.width}x${viewport.height}`);
+    }
+    const activeSceneBeforeKeyboard = await initial.evaluate(`JSON.parse(localStorage.getItem(${JSON.stringify(SAVE_KEY)})).run.sceneId`);
+    await initial.evaluate(`document.querySelector('[data-choice]').focus()`);
+    const focusedChoice = await initial.evaluate(`({tag:document.activeElement?.tagName,choice:document.activeElement?.getAttribute('data-choice'),inert:document.querySelector('#app')?.inert})`);
+    await initial.call('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, nativeVirtualKeyCode: 13, text: '\r', unmodifiedText: '\r' });
+    await initial.call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, nativeVirtualKeyCode: 13 });
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    const keyboardState = await initial.evaluate(`({save:JSON.parse(localStorage.getItem(${JSON.stringify(SAVE_KEY)})),heading:document.activeElement?.tagName,focus:document.activeElement?.textContent?.slice(0,80)})`);
+    assert.equal(keyboardState.save.run.sceneId !== activeSceneBeforeKeyboard || keyboardState.save.run.status !== 'active', true, `Enter must activate the focused Adventure choice. Focus state: ${JSON.stringify(focusedChoice)}`);
+    assert.equal(await initial.evaluate(`document.activeElement?.tagName === 'H1'`), true, `keyboard gameplay transition must focus the new scene or ending heading; observed ${JSON.stringify(keyboardState)}`);
+    results.assertions.push('six portrait mobile sizes, landscape/tablet/desktop reflow, preferred touch sizing and keyboard scene focus');
     results.assertions.push('new Traveler, choice save and reload');
 
     await initial.evaluate(`(()=>{const data=JSON.parse(localStorage.getItem(${JSON.stringify(SAVE_KEY)}));data.bank=['graveCoin','brassCandlestick','bronzeMaskFragment','boneKey','yewCharm'];data.run.status='success';data.run.authoredEndingRecorded=true;data.run.completionCountRecorded=true;data.run.rewardSelectionOpen=false;delete data.run.rewardPendingItems;data.run.inventory=[...new Set([...data.run.inventory,'fencingPliers'])];data.run.acquiredThisRun=[...new Set([...data.run.acquiredThisRun,'fencingPliers'])];data.run.inventorySources={...data.run.inventorySources,fencingPliers:'found'};localStorage.setItem(${JSON.stringify(SAVE_KEY)},JSON.stringify(data));return true})()`);
@@ -279,8 +309,16 @@ async function runSaveRecoveryBrowserCheck({ chrome, dist, baseUrl }) {
     await qa.evaluate(`document.querySelector('.qa-panel').open = true`);
     await qa.waitSelector('[data-qa-start]');
     assert.equal(await qa.evaluate(`Boolean(document.querySelector('.qa-mode-banner'))`), true);
-    await qa.click('[data-qa-start]');
+    const qaPicker = await qa.evaluate(`(()=>{const search=document.querySelector('[data-qa-scenario-search]');const count=document.querySelector('[data-qa-scenario-count]')?.textContent??'';const entries=document.querySelectorAll('[data-qa-picker-entry]').length;if(search){search.value='the-broken-antler';search.dispatchEvent(new Event('input',{bubbles:true}));return{searchable:true,count,entries,match:!!document.querySelector('[data-qa-start="the-broken-antler"]')}}return{searchable:false,count,entries,match:!!document.querySelector('[data-qa-start="the-broken-antler"]')}})()`);
+    assert.equal(qaPicker.match, true, 'any registered Adventure must remain available in QA, through search or the complete legacy list');
+    if (qaPicker.searchable) {
+      assert.match(qaPicker.count, /907 Adventures/);
+      assert.equal(qaPicker.entries <= 50, true, 'QA should render a bounded initial page');
+    } else assert.equal(qaPicker.entries, 907, 'legacy QA direct launch must retain every registered Adventure');
+    await qa.click('[data-qa-start="the-broken-antler"]');
     await waitFor(() => qa.evaluate(`Boolean(document.querySelector('.playing'))`), 'QA Adventure start');
+    await waitFor(() => qa.evaluate(`Boolean(localStorage.getItem(${JSON.stringify(QA_KEY)}) && !document.querySelector('#save-pending-overlay'))`), 'QA initial save confirmation');
+    assert.equal(await qa.evaluate(`JSON.parse(localStorage.getItem(${JSON.stringify(QA_KEY)})).run.scenarioId`), 'the-broken-antler');
     await qa.click('[data-choice]');
     await waitFor(() => qa.evaluate(`Boolean(localStorage.getItem(${JSON.stringify(QA_KEY)})) && !document.querySelector('#save-pending-overlay')`), 'QA save write');
     assert.equal(await initial.evaluate(`localStorage.getItem(${JSON.stringify(SAVE_KEY)})`), productionBeforeQa, 'QA activity must leave production save unchanged');
@@ -292,7 +330,7 @@ async function runSaveRecoveryBrowserCheck({ chrome, dist, baseUrl }) {
     await waitFor(() => qa.evaluate(`!document.querySelector('.launch-splash')`), 'fresh isolated QA fixture');
     await qa.evaluate(`window.__phase7OriginalSetItem=Storage.prototype.setItem;Storage.prototype.setItem=function(key,value){if(key===${JSON.stringify(QA_KEY)})throw new DOMException('Synthetic quota failure','QuotaExceededError');return window.__phase7OriginalSetItem.call(this,key,value)}`);
     await qa.click('#begin');
-    await waitFor(() => qa.evaluate(`Boolean(document.querySelector('.recovery-screen'))`), 'visible failed-write recovery state');
+    await waitFor(() => qa.evaluate(`Boolean(document.querySelector('#retry-save-write'))`), 'visible failed-write recovery state');
     assert.equal(await qa.evaluate(`localStorage.getItem(${JSON.stringify(QA_KEY)})`), null, 'failed initial write must not be represented as durably saved');
     assert.match(await qa.evaluate(`document.querySelector('.recovery-screen').innerText`), /could not be verified|could not be safely stored/i);
     results.assertions.push('injected browser quota failure is reported as unsaved, with no false primary write');
@@ -303,8 +341,9 @@ async function runSaveRecoveryBrowserCheck({ chrome, dist, baseUrl }) {
     await waitFor(() => stale.evaluate(`!document.querySelector('.launch-splash')`), 'second tab initialization');
     await initial.waitSelector('#begin');
     await initial.click('#begin');
-    await waitFor(() => initial.evaluate(`Boolean(document.querySelector('.playing'))`), 'current tab resume');
+    await waitFor(() => initial.evaluate(`Boolean(document.querySelector('.playing')) && !document.querySelector('#save-pending-overlay')`), 'current tab start persisted before interaction');
     await initial.click('[data-choice]');
+    await waitFor(() => initial.evaluate(`!document.querySelector('#save-pending-overlay')`), 'current tab choice persisted');
     await waitFor(() => stale.evaluate(`Boolean(document.querySelector('.recovery-screen'))`), 'stale tab conflict screen');
     assert.match(await stale.evaluate(`document.querySelector('.recovery-screen').innerText`), /changed in another tab/i);
     await stale.click('#reload-latest-save');
