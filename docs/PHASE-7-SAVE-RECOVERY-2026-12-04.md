@@ -108,7 +108,13 @@ Final local bundle bytes: JavaScript 4,265,849, with Vite reporting gzip 1,221.8
 
 ## P–T. Source control and publication
 
-Protected PR, genuine `validate` check, merge SHA, exact-main artifact, verified publisher, Pages deployment and live synthetic persistence results are appended here only after those stages finish. Phase 7 changes affect storage and browser assets, so a new verified production release is required. No arbitrary local `dist` is publishable.
+Implementation was merged through [protected PR #29](https://github.com/mirpkered/lets-go-shall-we/pull/29). The PR head was `dd3c7fb234bbc037946fcb8f9b72aa58410fa811`; its genuine required `validate` check was [run 47283923627](https://github.com/mirpkered/lets-go-shall-we/actions/runs/47283923627), successful in 5m13s. The ordinary merge commit and Phase 7 gameplay source are `49eda798d00e9ff7ef84812a97ae37300b9e7cf6`.
+
+The push-triggered exact-main [LGSW Validation run 47284650335](https://github.com/mirpkered/lets-go-shall-we/actions/runs/47284650335) succeeded in 4m55s. The downloaded `lgsw-release-dist` artifact passed local `release:verify` against that exact SHA. Its clean source tree is `ca3672e3babf62f7479c70080fa687f99fef4aac`, registry count 907, production base path `/lets-go-shall-we/`, Node 24.22.3, npm 11.19.1, and Vite 6.4.6. Manifest assets: HTML 1,294 bytes; JavaScript 4,265,857 bytes, SHA-256 `fc41deb57d04dac102a58dae0f5627fa47af3e3222f09d1734438f5c53ba7307`; CSS 36,655 bytes, SHA-256 `fedb9ef603433ae862f4702e4c87c3464c689e413f1cc0569022d341c10cd350`; build identity 225 bytes, SHA-256 `be323f9e3eddeff16ef24d8516af2fa43c29b896193b380d57705b15c3c965a4`.
+
+The existing [verified publisher run 47285387419](https://github.com/mirpkered/lets-go-shall-we/actions/runs/47285387419) succeeded. GitHub Pages deployment `8279090590` completed successfully through deployment run `47285431579`; published `gh-pages` commit is `08e7d67876c8e48c78494ace22a4e3ebe9be8819`. The live production manifest matches source SHA/tree, validation run, asset sizes and hashes above; QA returned HTTP 200 and reports the same 907-entry production build identity. Publisher Chromium was `Chrome/158.0.8127.107`; its production and QA rendering checks reported zero console errors.
+
+Post-deployment isolated live persistence used a temporary Chromium profile and passed: new Traveler choice save/reload; synthetic pending Gear reward reload and no duplicate placement; export, cancelled import and confirmed import; production/QA key separation; injected quota failure shown as unsaved without a false primary write; stale-tab write rejection after an external update; malformed save protection, inert cancelled restore and exact raw recovery export; and no uncaught application runtime exceptions. The live browser test run is part of publisher run `47285387419`. No personal profile or real save was accessed. The deployment is accepted; no arbitrary local `dist` was published.
 
 ## U–V. Player guidance and residual risks
 
@@ -123,7 +129,7 @@ Remaining risks: complete browser/profile/device loss; storage eviction; quota e
 | Area | Status | Evidence / limit |
 |---|---|---|
 | Repository and baseline health | GREEN | Fresh worktree; canonical origin/main; clean baseline; no open PRs; strict `validate` branch protection. |
-| Production health at baseline | GREEN | Live manifest matched source `6e52966`, registry 907; final Phase 7 publication remains pending. |
+| Production health | GREEN | Live manifest matches Phase 7 source `49eda798`; Pages deployment succeeded; production/QA rendered and synthetic live recovery assertions passed. |
 | Architecture / namespace inventory | GREEN | All localStorage keys and app writers traced; no save use of IndexedDB/sessionStorage. |
 | Missing vs malformed / invalid | GREEN | Missing `null` differs from empty string, JSON primitives, arrays, incomplete state and valid empty save. |
 | Unsupported version / unknown identities | GREEN | Future primary version blocks; unknown item-state identities remain opaque; active unresolved scenes preserve raw. |
@@ -142,13 +148,13 @@ Remaining risks: complete browser/profile/device loss; storage eviction; quota e
 | Pending reward / duplicate effects | GREEN | Existing regressions and browser reward reload/placement without duplication. |
 | Death / retirement lifecycle | GREEN | Valid null/death/retirement states accepted; recovery never chooses by wealth or revives automatically. |
 | Long-lived save / storage overhead | GREEN | Eight deterministic horizons through 200 completions; synthetic in-memory size/latency only. |
-| Browser gameplay/recovery | GREEN | Chrome 157 temp profile; startup, gameplay, save/reload, recovery, import/export, reward and QA flows. |
+| Browser gameplay/recovery | GREEN | Local isolated Chrome 157 and deployed isolated Chrome 158; actual gameplay, save/reload, pending reward, recovery, import/export, quota failure, stale tab and QA separation passed. |
 | Mobile viewport / device | AMBER | 320×720, 375×667, 390×844, 430×932 Chrome emulation; physical iPhone/Safari unverified. |
 | Accessibility | AMBER | Semantic labels/status, keyboard controls and confirm/cancel separation reviewed; assistive-tech/device test unmeasured. |
 | Privacy | GREEN | Save/import/export stays local; no save payload in analytics/logs or remote transfer. |
 | Dependency health | GREEN | Clean npm install; full and production-only audits zero findings. |
 | Build reliability | GREEN | TypeScript/build pass; existing Vite large-chunk warning remains. |
-| Release integrity | UNMEASURED | Update after protected merge, exact-main artifact, publisher and live checks. |
+| Release integrity | GREEN | PR #29 required check, exact-main artifact verification, verified publisher, successful Pages deployment and matching live manifest. |
 
 ## X. Phase 8 handoff
 
