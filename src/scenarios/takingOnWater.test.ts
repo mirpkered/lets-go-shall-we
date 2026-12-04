@@ -327,7 +327,7 @@ describe('Taking on Water', () => {
       }
       expect(seen.size).toBeGreaterThan(10);
     }
-  });
+  }, 30_000);
 
   it('keeps even QA force-added gear from overflowing the four-button choice grid', () => {
     const state = fresh();

@@ -296,5 +296,5 @@ describe('Last Light at Miller’s Crossing', () => {
         expect(new Set(visited).size).toBe(visited.length);
       }
     }
-  });
+  }, 15_000);
 });

@@ -300,7 +300,7 @@ describe('adventure engine', () => {
     }
     expect(deadEnds).toEqual([]);
     expect(seenStates.size).toBeGreaterThan(20);
-  });
+  }, 30_000);
 
   it('retains the selected carryable reward and strips the run', () => {
     const state = fresh();

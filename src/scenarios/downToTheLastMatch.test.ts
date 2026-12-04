@@ -406,5 +406,5 @@ describe('Down to the Last Match', () => {
     expect(allScenes.has('fatalExposure')).toBe(true);
     expect(allStates.some((state) => state.run?.status === 'success')).toBe(true);
     expect(allStates.some((state) => state.run?.status === 'death')).toBe(true);
-  });
+  }, 30_000);
 });

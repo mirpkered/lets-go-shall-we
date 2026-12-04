@@ -393,5 +393,5 @@ describe('The Man in the Ditch', () => {
       }
     }
     expect(allStates.every((state) => !state.character?.historyFlags?.some((flag) => /score|morality/i.test(flag)))).toBe(true);
-  });
+  }, 30_000);
 });

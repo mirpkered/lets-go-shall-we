@@ -1,0 +1,84 @@
+{
+  "auditDate": "2026-12-03",
+  "registry": "https://registry.npmjs.org/",
+  "environment": {
+    "os": "Windows 11 Home build 26300",
+    "node": "v24.20.0",
+    "npm": "11.19.0",
+    "git": "2.56.0.windows.2",
+    "lockfileVersion": 3
+  },
+  "baseline": {
+    "sourceSha": "551576b2af52b3105a912428920c0b541a498e2f",
+    "lockfileSha256": "97db8eb871e38b4a514544948c94f54cecf86ee8971654f28fb5808cc55ca400",
+    "packageAudit": {
+      "affectedPackageEntries": 7,
+      "severity": { "critical": 2, "high": 2, "moderate": 3, "low": 0 },
+      "uniqueAdvisories": 15,
+      "advisorySeverity": { "critical": 3, "high": 2, "moderate": 9, "low": 1 },
+      "directAffectedPackageEntries": 2,
+      "transitiveAffectedPackageEntries": 5,
+      "exitCode": 1
+    },
+    "productionAudit": {
+      "affectedPackageEntries": 0,
+      "severity": { "critical": 0, "high": 0, "moderate": 0, "low": 0 },
+      "exitCode": 0
+    },
+    "advisories": [
+      { "id": "GHSA-4w7w-66w2-5vf9", "severity": "moderate", "package": "vite" },
+      { "id": "GHSA-587h-7wmj-h5pm", "severity": "high", "package": "vite" },
+      { "id": "GHSA-5gmw-xhrv-c9v3", "severity": "critical", "package": "tinypool" },
+      { "id": "GHSA-5xrq-8626-4rwp", "severity": "critical", "package": "vitest" },
+      { "id": "GHSA-67mh-4wv8-2f99", "severity": "moderate", "package": "esbuild" },
+      { "id": "GHSA-68fv-2mgg-jv7q", "severity": "high", "package": "source-map-js" },
+      { "id": "GHSA-698v-4r3x-3vcv", "severity": "moderate", "package": "vite" },
+      { "id": "GHSA-82fw-gwwq-j7x9", "severity": "moderate", "package": "@vitest/mocker" },
+      { "id": "GHSA-85c8-ppgw-ccpr", "severity": "critical", "package": "tinypool" },
+      { "id": "GHSA-9jrq-w75r-8gcw", "severity": "low", "package": "vite" },
+      { "id": "GHSA-fx2h-pf6j-xcff", "severity": "moderate", "package": "vite" },
+      { "id": "GHSA-qxg6-89mg-rqv8", "severity": "moderate", "package": "@vitest/mocker" },
+      { "id": "GHSA-r825-w8mm-5pxw", "severity": "moderate", "package": "vite" },
+      { "id": "GHSA-rq7h-c2jc-7f22", "severity": "moderate", "package": "vite" },
+      { "id": "GHSA-v6wh-96g9-6wx3", "severity": "moderate", "package": "vite" }
+    ]
+  },
+  "candidate": {
+    "sourceSha": "64ba27448e42e2d973d97164b7483ad764a9e8e0",
+    "lockfileSha256": "25619fe072569594e6d1926a4450bf0922019d5e103ad57f1587f5806529bc68",
+    "packageAudit": {
+      "affectedPackageEntries": 0,
+      "severity": { "critical": 0, "high": 0, "moderate": 0, "low": 0 },
+      "uniqueAdvisories": 0,
+      "directAffectedPackageEntries": 0,
+      "transitiveAffectedPackageEntries": 0,
+      "exitCode": 0
+    },
+    "productionAudit": {
+      "affectedPackageEntries": 0,
+      "severity": { "critical": 0, "high": 0, "moderate": 0, "low": 0 },
+      "exitCode": 0
+    },
+    "packageCount": 95,
+    "baselinePackageCount": 150,
+    "addedPackageRecords": 6,
+    "removedPackageRecords": 61,
+    "changedVersionRecords": 15,
+    "allResolvedUrlsUseNpmRegistry": true,
+    "pendingInstallScripts": [],
+    "packageEngines": { "node": ">=22.12.0", "npm": ">=11.0.0" },
+    "approvedInstallScripts": ["esbuild@0.25.12", "fsevents@2.3.3"],
+    "finalDirectVersions": {
+      "@types/node": "22.20.4",
+      "typescript": "5.9.3",
+      "vite": "6.4.6",
+      "vitest": "4.1.12"
+    },
+    "actions": {
+      "checkout": { "version": "v7.0.1", "sha": "3d3c42e5aac5ba805825da76410c181273ba90b1", "runtime": "node24" },
+      "setupNode": { "version": "v7.2.0", "sha": "8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce", "runtime": "node24" },
+      "uploadArtifact": { "version": "v7.0.2", "sha": "cf430e030ddbb5b0abf93d22962f4752f3646cd9", "runtime": "node24" },
+      "setupChrome": { "version": "v2.2.0", "sha": "48ad923757ca74d66703209fe939badbdf80f2f4", "runtime": "node24" }
+    }
+  }
+}
