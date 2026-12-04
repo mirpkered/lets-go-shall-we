@@ -44,8 +44,26 @@
     ]
   },
   "candidate": {
-    "sourceSha": "64ba27448e42e2d973d97164b7483ad764a9e8e0",
+    "sourceSha": "6e52966bad2e3f3ba3d73fd2b477d28e114fe1f2",
+    "sourceTree": "855fe66600470e634dbaccf086c43a42fd30300b",
     "lockfileSha256": "25619fe072569594e6d1926a4450bf0922019d5e103ad57f1587f5806529bc68",
+    "pullRequest": 26,
+    "pullRequestHeadSha": "84407b49d32a03ceab6c8283a85402811173b38c",
+    "pullRequestValidationRunId": 47251300721,
+    "mainValidationRunId": 47251789688,
+    "verifiedArtifact": {
+      "name": "lgsw-release-dist",
+      "id": 15803335949,
+      "sizeBytes": 2473884,
+      "manifestSha256": "c18e0687dc414fc256ce4c1dae3804f738d451eeb46e97f20cf5ebfdaa5bcbb8",
+      "javascript": { "path": "assets/index-DtL8wmBe.js", "sizeBytes": 4227132, "sha256": "54e7373e64b8f8fdf4211d3ee85b73706c29745ecffa4ebf2aedc1c5b62c0aee" },
+      "stylesheet": { "path": "assets/index-D5NriGc1.css", "sizeBytes": 34264, "sha256": "1fc5610886467b3f4f888ee4dc6068acd163a7f2dd0c12ffc3fa59d535bd6a7d" },
+      "buildIdentitySha256": "b1835d6057c2199a523978f90af2a49eb12dcaeb05a49d48f89541b84bc5d645"
+    },
+    "publisherRunId": 47252283584,
+    "ghPagesSha": "bad036c362dc3786ba993ccfd9c96a96428f7f35",
+    "pagesDeploymentRunId": 47252333477,
+    "liveVerification": { "verified": true, "publicRendered": true, "publicConsoleErrors": 0, "qaRendered": true, "qaConsoleErrors": 0, "registryCount": 907 },
     "packageAudit": {
       "affectedPackageEntries": 0,
       "severity": { "critical": 0, "high": 0, "moderate": 0, "low": 0 },
