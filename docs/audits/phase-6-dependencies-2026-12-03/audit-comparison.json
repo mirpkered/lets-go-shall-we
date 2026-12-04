@@ -44,7 +44,7 @@
     ]
   },
   "candidate": {
-    "sourceSha": null,
+    "sourceSha": "147a9bc",
     "lockfileSha256": "25619fe072569594e6d1926a4450bf0922019d5e103ad57f1587f5806529bc68",
     "packageAudit": {
       "affectedPackageEntries": 0,
