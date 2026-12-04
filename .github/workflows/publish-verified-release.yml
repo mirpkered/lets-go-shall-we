@@ -61,4 +61,6 @@ jobs:
       - name: Exercise isolated live save and recovery flows
         env:
           CHROME_BIN: ${{ steps.chrome.outputs.chrome-path }}
-        run: npm run test:save-recovery:browser -- --base-url https://mirpkered.github.io/lets-go-shall-we/ --chrome "$CHROME_BIN"
+        # The publisher job intentionally does not install development dependencies.
+        # Invoke the Node-only harness directly to avoid an npm lifecycle pre-hook.
+        run: node scripts/save-recovery-browser.nodecheck.mjs --base-url https://mirpkered.github.io/lets-go-shall-we/ --chrome "$CHROME_BIN"

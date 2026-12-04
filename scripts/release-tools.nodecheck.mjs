@@ -119,6 +119,12 @@ test('live HTML references entry bundles while the manifest separately covers la
   ), /exactly its manifest entry/);
 });
 
+test('verified publisher invokes the live persistence harness without npm dependency hooks', async () => {
+  const workflow = await readFile(new URL('../.github/workflows/publish-verified-release.yml', import.meta.url), 'utf8');
+  assert.match(workflow, /run: node scripts\/save-recovery-browser\.nodecheck\.mjs --base-url https:\/\/mirpkered\.github\.io\/lets-go-shall-we\//);
+  assert.doesNotMatch(workflow, /npm run test:save-recovery:browser/);
+});
+
 test('rejects a missing or malformed manifest', async t => {
   const { root } = await fixture(t);
   await rm(path.join(root, RELEASE_MANIFEST_NAME));
