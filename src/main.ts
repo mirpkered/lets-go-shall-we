@@ -3,6 +3,7 @@ import { addSupply, addUpgrade, breakItem, carryCapacity, choose, consumeSupply,
 import { inventoryClass, ITEMS } from './items';
 import { BANK_CAPACITY, bankCapacityLabel, bankCapacityMessage, emptyBankConfirmationText } from './bank';
 import { showLaunchSplash } from './launchSplash';
+import { BUILD_IDENTITY } from './buildIdentity';
 import { feedbackContext, renderUtilityFeatures } from './helpPanels';
 import { normalizeFeedbackEndpoint, submitFeedback } from './feedback';
 import { isQaMode, selectScenario, selectScenarioFromCandidates, simulateScenarioSelection } from './scenarioSelection';
@@ -20,6 +21,11 @@ import { blurUtilityDialogControl } from './utilityDialogFocus';
 import { endedTravelerMilestoneCopy, gearCapacityMilestoneCopy } from './progressionCopy';
 
 const app = document.querySelector<HTMLDivElement>('#app')!;
+// Keep the exact public build identity in the eager shell as well as the
+// deferred QA panel. Release verification relies on the entry proving which
+// source/tree produced it, even when QA code is loaded lazily.
+app.dataset.buildSourceSha = BUILD_IDENTITY.sourceSha ?? '';
+app.dataset.buildSourceTree = BUILD_IDENTITY.sourceTree ?? '';
 const qaEnabled = isQaMode(window.location.search);
 const assetBaseUrl = (import.meta as ImportMeta & { env: { BASE_URL: string } }).env.BASE_URL;
 let SCENARIOS: Scenario[] = [];
