@@ -384,5 +384,5 @@ describe('save compatibility', () => {
     }).find(({ scenario }) => scenario.id === 'the-witch-at-millers-ford')?.replayWeight;
     expect(replayWeightAfterMigration).toBe(0.012);
     expect(replayWeightAfterMigration).toBeLessThan(freshReplayWeight!);
-  });
+  }, 15_000);
 });

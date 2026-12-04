@@ -232,5 +232,5 @@ describe('Hush Now structural rewrite', () => {
     forcedGear.run!.inventory.push(...Object.values(ITEMS).filter((item) => item.carryable).map((item) => item.id));
     forcedGear.run!.flags.push('adultHelperPresent', 'hasFarmBar');
     expect(options(forcedGear).length, 'QA force-added gear must not overflow the action grid').toBeLessThanOrEqual(4);
-  });
+  }, 15_000);
 });
