@@ -133,7 +133,7 @@ describe('Industrial / Mill / Rail Work genre batch',()=>{
     const scenario=INDUSTRIAL_MILL_RAIL_GEAR_BATCH.find(({id})=>id==='the-lathe-chip')!;
     let state=initial(scenario);
     state=act(state,scenario,'observe'); state=act(state,scenario,'repair'); state=act(state,scenario,'slow'); state=act(state,scenario,'gear'); state=openRewardResolution(state);
-    const storage={value:'',setItem(_key:string,value:string){this.value=value;},getItem(_key:string){return this.value;}};
+    const storage={value: null as string | null,setItem(_key:string,value:string){this.value=value;},getItem(_key:string){return this.value;}};
     saveGame(state,storage as never);
     const reloaded=loadSave(storage as never);
     expect(reloaded.run?.rewardPendingItems).toContain('machinistFileSet');

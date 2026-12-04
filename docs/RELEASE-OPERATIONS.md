@@ -6,7 +6,7 @@ The December 2, 2026 Phase 1B event and publication evidence, including the curr
 
 ## Required validation
 
-`.github/workflows/validate.yml` runs for pull requests targeting `main` and every push to `main`; it has no path filters. The stable required status-check context is **`validate`**, from the `LGSW Validation` workflow. It installs the lockfile with Node 22, tests the release-manifest tools, validates the RC12 ledger, runs the full Vitest suite, runs TypeScript and the production Vite build, then creates and verifies a manifest for the exact checked-out commit. A successful push to `main` retains the production build artifact for 14 days. Pull-request and failing runs do not create a publishable production artifact.
+`.github/workflows/validate.yml` runs for pull requests targeting `main` and every push to `main`; it has no path filters. The stable required status-check context is **`validate`**, from the `LGSW Validation` workflow. It installs the lockfile with Node 24 and npm 11, tests the release-manifest tools, validates the RC12 ledger, runs the full Vitest suite, runs TypeScript and the production Vite build, then creates and verifies a manifest for the exact checked-out commit. A successful push to `main` retains the production build artifact for 14 days. Pull-request and failing runs do not create a publishable production artifact.
 
 The CI run summary records the source SHA, run ID, channel, outcome, test summary, and registry count. The count is read from the compiled registry; it is not a fixed release target. Registry tests validate unique stable IDs and scenario-specific invariants without requiring the library to remain at one size.
 

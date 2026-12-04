@@ -1,0 +1,369 @@
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { createServer } from 'node:http';
+import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const SAVE_KEY = 'mirpworks.lets-go-shall-we.save.v1';
+const QA_KEY = 'mirpworks.lets-go-shall-we.qa.v1';
+const BACKUP_KEY = `${SAVE_KEY}.backup.v1`;
+const BASE_PATH = '/lets-go-shall-we/';
+
+function parseArgs(argv) {
+  const values = {};
+  for (let index = 0; index < argv.length; index += 1) {
+    if (!argv[index].startsWith('--')) throw new Error(`Unexpected argument ${argv[index]}.`);
+    values[argv[index].slice(2)] = argv[++index];
+  }
+  return values;
+}
+
+async function waitFor(predicate, label, timeoutMs = 20000) {
+  const end = Date.now() + timeoutMs;
+  let last;
+  while (Date.now() < end) {
+    try { last = await predicate(); if (last) return last; } catch { /* Page is navigating or not ready yet. */ }
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  throw new Error(`Timed out waiting for ${label}. Last result: ${String(last)}`);
+}
+
+class DevToolsPage {
+  constructor(webSocketUrl) {
+    this.socket = new WebSocket(webSocketUrl);
+    this.nextId = 1;
+    this.pending = new Map();
+    this.errors = [];
+    this.ready = new Promise((resolve, reject) => {
+      this.socket.addEventListener('open', resolve, { once: true });
+      this.socket.addEventListener('error', reject, { once: true });
+    });
+    this.socket.addEventListener('message', (event) => {
+      const message = JSON.parse(event.data);
+      if (message.id) {
+        const pending = this.pending.get(message.id);
+        if (!pending) return;
+        this.pending.delete(message.id);
+        if (message.error) pending.reject(new Error(message.error.message));
+        else pending.resolve(message.result ?? {});
+      } else if (message.method === 'Runtime.exceptionThrown') {
+        this.errors.push(message.params.exceptionDetails?.exception?.description ?? message.params.exceptionDetails?.text ?? 'Runtime exception');
+      }
+    });
+  }
+  async call(method, params = {}) {
+    await this.ready;
+    const id = this.nextId++;
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => { this.pending.delete(id); reject(new Error(`DevTools ${method} timed out.`)); }, 15000);
+      this.pending.set(id, { resolve: (value) => { clearTimeout(timer); resolve(value); }, reject: (error) => { clearTimeout(timer); reject(error); } });
+      this.socket.send(JSON.stringify({ id, method, params }));
+    });
+  }
+  async evaluate(expression) {
+    const result = await this.call('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true, userGesture: true });
+    if (result.exceptionDetails) throw new Error(result.exceptionDetails.exception?.description ?? result.exceptionDetails.text);
+    return result.result?.value;
+  }
+  async navigate(url) { await this.call('Page.navigate', { url }); }
+  async waitSelector(selector) { return waitFor(() => this.evaluate(`Boolean(document.querySelector(${JSON.stringify(selector)}))`), selector); }
+  async click(selector) {
+    const clicked = await this.evaluate(`(()=>{const e=document.querySelector(${JSON.stringify(selector)});if(!e||e.disabled)return false;e.click();return true})()`);
+    assert.equal(clicked, true, `Expected enabled control ${selector}`);
+  }
+  close() { try { this.socket.close(); } catch { /* Already closed. */ } }
+}
+
+async function serveDist(directory) {
+  const root = path.resolve(directory);
+  const server = createServer(async (request, response) => {
+    try {
+      const url = new URL(request.url ?? '/', 'http://127.0.0.1');
+      if (!url.pathname.startsWith(BASE_PATH)) { response.writeHead(404).end('Not found'); return; }
+      const relative = decodeURIComponent(url.pathname.slice(BASE_PATH.length));
+      const candidate = path.resolve(root, relative || 'index.html');
+      if (candidate !== root && !candidate.startsWith(`${root}${path.sep}`)) { response.writeHead(400).end('Bad path'); return; }
+      let body;
+      let served = candidate;
+      try { body = await readFile(candidate); }
+      catch { served = path.join(root, 'index.html'); body = await readFile(served); }
+      const ext = path.extname(served);
+      const contentType = ext === '.js' ? 'text/javascript' : ext === '.css' ? 'text/css' : ext === '.json' ? 'application/json' : ext === '.svg' ? 'image/svg+xml' : ext === '.jpg' || ext === '.jpeg' ? 'image/jpeg' : 'text/html; charset=utf-8';
+      response.writeHead(200, { 'content-type': contentType, 'cache-control': 'no-store' }).end(body);
+    } catch { response.writeHead(500).end('Local isolated browser fixture unavailable'); }
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const address = server.address();
+  return { server, baseUrl: `http://127.0.0.1:${address.port}${BASE_PATH}` };
+}
+
+async function startChrome(executable, profile) {
+  const args = ['--headless=new', '--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage', '--disable-background-networking', '--no-first-run', '--no-default-browser-check', '--remote-allow-origins=*', '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank'];
+  const process = spawn(executable, args, { stdio: ['ignore', 'ignore', 'pipe'] });
+  let stderr = '';
+  let launchError = null;
+  process.on('error', (error) => { launchError = error; });
+  process.stderr.setEncoding('utf8');
+  process.stderr.on('data', (chunk) => { stderr = `${stderr}${chunk}`.slice(-12000); });
+  const activePort = path.join(profile, 'DevToolsActivePort');
+  const deadline = Date.now() + 15000;
+  let portData = null;
+  while (Date.now() < deadline) {
+    if (launchError) { await stopChrome(process); throw new Error(`Could not start Chromium: ${launchError.message}`); }
+    if (process.exitCode !== null) throw new Error(`Chromium exited before exposing DevTools (exit ${process.exitCode}). ${stderr}`);
+    try { portData = await readFile(activePort, 'utf8'); break; } catch { /* Wait for Chromium startup. */ }
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  if (!portData) { await stopChrome(process); throw new Error(`Timed out waiting for Chromium DevTools endpoint. ${stderr}`); }
+  const port = Number(portData.split(/\s+/)[0]);
+  return { process, port, getStderr: () => stderr };
+}
+
+async function stopChrome(process) {
+  if (!process || process.exitCode !== null) return;
+  await new Promise((resolve) => {
+    const timer = setTimeout(resolve, 1500);
+    process.once('exit', () => { clearTimeout(timer); resolve(); });
+    process.kill();
+  });
+}
+
+async function removeTemporaryDirectory(directory) {
+  let lastError;
+  for (let attempt = 0; attempt < 10; attempt += 1) {
+    try { await rm(directory, { recursive: true, force: true, maxRetries: 2, retryDelay: 100 }); return; }
+    catch (error) { lastError = error; await new Promise((resolve) => setTimeout(resolve, 200)); }
+  }
+  throw lastError;
+}
+
+async function openPage(port, url, viewport = { width: 390, height: 844 }) {
+  const targetResponse = await fetch(`http://127.0.0.1:${port}/json/new?about%3Ablank`, { method: 'PUT' });
+  assert.equal(targetResponse.ok, true, 'Chromium must create an isolated tab');
+  const target = await targetResponse.json();
+  const page = new DevToolsPage(target.webSocketDebuggerUrl);
+  await page.ready;
+  await page.call('Page.enable');
+  await page.call('Runtime.enable');
+  await page.call('DOM.enable');
+  await page.call('Emulation.setDeviceMetricsOverride', { ...viewport, deviceScaleFactor: 1, mobile: true });
+  await page.call('Page.setDownloadBehavior', { behavior: 'allow', downloadPath: process.env.LGSW_BROWSER_DOWNLOAD_DIR });
+  await page.navigate(url);
+  return page;
+}
+
+async function setFile(page, selector, filePath) {
+  const root = await page.call('DOM.getDocument', { depth: -1 });
+  const found = await page.call('DOM.querySelector', { nodeId: root.root.nodeId, selector });
+  assert.notEqual(found.nodeId, 0, `Expected file input ${selector}`);
+  await page.call('DOM.setFileInputFiles', { nodeId: found.nodeId, files: [filePath] });
+}
+
+async function assertNoRuntimeExceptions(page, label) {
+  assert.deepEqual(page.errors, [], `${label} raised browser runtime exceptions`);
+}
+
+async function runSaveRecoveryBrowserCheck({ chrome, dist, baseUrl }) {
+  if (!chrome) throw new Error('Set CHROME_BIN to a supported Chromium executable.');
+  let server;
+  let root = baseUrl;
+  if (!root) { const local = await serveDist(dist ?? 'dist'); server = local.server; root = local.baseUrl; }
+  const temp = await mkdtemp(path.join(os.tmpdir(), 'lgsw-phase7-browser-'));
+  const profile = path.join(temp, 'profile');
+  const downloads = path.join(temp, 'downloads');
+  const fixtures = path.join(temp, 'fixtures');
+  const fs = await import('node:fs/promises');
+  await fs.mkdir(downloads); await fs.mkdir(fixtures); await fs.mkdir(profile);
+  process.env.LGSW_BROWSER_DOWNLOAD_DIR = downloads;
+  let browser;
+  const pages = [];
+  const results = { browser: '', source: root, isolation: 'temporary Chromium profile', assertions: [] };
+  try {
+    browser = await startChrome(chrome, profile);
+    const initial = await openPage(browser.port, root);
+    pages.push(initial);
+    await waitFor(() => initial.evaluate(`document.querySelector('#begin') && !document.querySelector('.launch-splash')`), 'normal-mode new Traveler screen');
+    await initial.click('#begin');
+    await waitFor(() => initial.evaluate(`Boolean(document.querySelector('.playing'))`), 'new Traveler Adventure start');
+    let firstSave;
+    for (let attempt = 0; attempt < 8; attempt += 1) {
+      await initial.click('[data-choice]');
+      await waitFor(() => initial.evaluate(`Boolean(localStorage.getItem(${JSON.stringify(SAVE_KEY)})) && !document.querySelector('#save-pending-overlay')`), 'first durable Adventure action');
+      firstSave = await initial.evaluate(`localStorage.getItem(${JSON.stringify(SAVE_KEY)})`);
+      if (JSON.parse(firstSave).run.status === 'active') break;
+      assert.equal(JSON.parse(firstSave).run.status, 'success', 'first-choice completion must be a valid ending, not an unsafe save state');
+      await initial.call('Page.reload');
+      await initial.waitSelector('#openRewards');
+      await waitFor(() => initial.evaluate(`!document.querySelector('.launch-splash')`), 'ending reload splash completion');
+      await initial.click('#openRewards');
+      await waitFor(() => initial.evaluate(`Boolean(document.querySelector('#finish-rewards') || document.querySelector('#carry-reward'))`), 'first ending reward resolution');
+      if (await initial.evaluate(`Boolean(document.querySelector('#carry-reward'))`)) {
+        await initial.click('#decline-reward');
+        await initial.waitSelector('#finish-rewards');
+      }
+      await initial.click('#finish-rewards');
+      await waitFor(() => initial.evaluate(`Boolean(document.querySelector('#begin')) && !document.querySelector('.launch-splash')`), 'next normal Adventure');
+      await initial.click('#begin');
+      await waitFor(() => initial.evaluate(`Boolean(document.querySelector('.playing'))`), 'next Adventure start');
+    }
+    assert.equal(JSON.parse(firstSave).run.status, 'active', 'a normal-mode route must reach an active save within eight tries');
+    await initial.call('Page.reload');
+    await initial.waitSelector('#continue');
+    await waitFor(() => initial.evaluate(`!document.querySelector('.launch-splash')`), 'reload splash completion');
+    await initial.click('#continue');
+    await waitFor(() => initial.evaluate(`Boolean(document.querySelector('.playing'))`), 'active Adventure resume');
+    await initial.click('#inventory');
+    assert.equal(await initial.evaluate(`Boolean(document.querySelector('.inventory-panel'))`), true, 'inventory must remain reachable after reload');
+    await initial.click('#closeInventory');
+    results.assertions.push('new Traveler, choice save and reload');
+
+    await initial.evaluate(`(()=>{const data=JSON.parse(localStorage.getItem(${JSON.stringify(SAVE_KEY)}));data.bank=['graveCoin','brassCandlestick','bronzeMaskFragment','boneKey','yewCharm'];data.run.status='success';data.run.authoredEndingRecorded=true;data.run.completionCountRecorded=true;data.run.rewardSelectionOpen=false;delete data.run.rewardPendingItems;data.run.inventory=[...new Set([...data.run.inventory,'fencingPliers'])];data.run.acquiredThisRun=[...new Set([...data.run.acquiredThisRun,'fencingPliers'])];data.run.inventorySources={...data.run.inventorySources,fencingPliers:'found'};localStorage.setItem(${JSON.stringify(SAVE_KEY)},JSON.stringify(data));return true})()`);
+    await initial.call('Page.reload');
+    await initial.waitSelector('#openRewards');
+    await waitFor(() => initial.evaluate(`!document.querySelector('.launch-splash')`), 'pending reward reload splash completion');
+    assert.match(await initial.evaluate(`document.querySelector('.success-ending').innerText`), /Adventure complete/i);
+    await initial.click('#openRewards');
+    await initial.waitSelector('#carry-reward');
+    await waitFor(() => initial.evaluate(`!document.querySelector('#save-pending-overlay')`), 'pending reward checkpoint persistence');
+    assert.deepEqual(await initial.evaluate(`JSON.parse(localStorage.getItem(${JSON.stringify(SAVE_KEY)})).run.rewardPendingItems`), ['fencingPliers']);
+    assert.equal(await initial.evaluate(`JSON.parse(localStorage.getItem(${JSON.stringify(SAVE_KEY)})).bank.length`), 5);
+    results.assertions.push('synthetic pending Gear reward reload');
+
+    await initial.click('#open-save-tools');
+    await initial.waitSelector('#export-save');
+    await initial.call('Page.setDownloadBehavior', { behavior: 'allow', downloadPath: downloads });
+    await initial.click('#export-save');
+    const exportedPath = await waitFor(async () => {
+      const files = await readdir(downloads);
+      const file = files.find((name) => name.startsWith('lets-go-shall-we-save-') && name.endsWith('.json'));
+      return file ? path.join(downloads, file) : null;
+    }, 'local JSON save export');
+    const exportText = await readFile(exportedPath, 'utf8');
+    const exportEnvelope = JSON.parse(exportText);
+    assert.equal(exportEnvelope.game, 'lets-go-shall-we');
+    assert.equal(exportEnvelope.namespace, 'production');
+    const imported = structuredClone(exportEnvelope);
+    imported.save.character.name = 'Imported synthetic traveler';
+    imported.exportedAt = new Date().toISOString();
+    const importPath = path.join(fixtures, 'synthetic-import.json');
+    await writeFile(importPath, JSON.stringify(imported));
+    const beforeCancelledImport = await initial.evaluate(`localStorage.getItem(${JSON.stringify(SAVE_KEY)})`);
+    await setFile(initial, '#save-import-file', importPath);
+    await initial.waitSelector('#confirm-save-import');
+    await initial.click('#cancel-save-import');
+    assert.equal(await initial.evaluate(`localStorage.getItem(${JSON.stringify(SAVE_KEY)})`), beforeCancelledImport, 'cancelled import must leave primary data unchanged');
+    await setFile(initial, '#save-import-file', importPath);
+    await initial.waitSelector('#confirm-save-import');
+    await initial.evaluate('window.confirm = () => true');
+    await initial.click('#confirm-save-import');
+    await waitFor(() => initial.evaluate(`JSON.parse(localStorage.getItem(${JSON.stringify(SAVE_KEY)})).character.name === 'Imported synthetic traveler' && !document.querySelector('#save-pending-overlay')`), 'confirmed local backup import');
+    await initial.waitSelector('#carry-reward');
+    results.assertions.push('local export, cancelled import, confirmed import');
+
+    await initial.click('#carry-reward');
+    await waitFor(() => initial.evaluate(`JSON.parse(localStorage.getItem(${JSON.stringify(SAVE_KEY)})).run.rewardPendingItems.length === 0 && JSON.parse(localStorage.getItem(${JSON.stringify(SAVE_KEY)})).character.carriedItems.includes('fencingPliers') && !document.querySelector('#save-pending-overlay')`), 'Gear reward placement');
+    await initial.call('Page.reload');
+    await initial.waitSelector('#finish-rewards');
+    assert.equal(await initial.evaluate(`Boolean(document.querySelector('#carry-reward'))`), false);
+    await initial.click('#finish-rewards');
+    await waitFor(() => initial.evaluate(`Boolean(document.querySelector('#begin')) && !document.querySelector('.launch-splash')`), 'reward resolution completion');
+    results.assertions.push('reward placement survives reload without duplication');
+
+    const productionBeforeQa = await initial.evaluate(`localStorage.getItem(${JSON.stringify(SAVE_KEY)})`);
+    const qa = await openPage(browser.port, `${root}?qa=1`);
+    pages.push(qa);
+    await qa.waitSelector('.qa-panel');
+    await waitFor(() => qa.evaluate(`!document.querySelector('.launch-splash')`), 'QA launch splash completion');
+    await qa.evaluate(`document.querySelector('.qa-panel').open = true`);
+    await qa.waitSelector('[data-qa-start]');
+    assert.equal(await qa.evaluate(`Boolean(document.querySelector('.qa-mode-banner'))`), true);
+    await qa.click('[data-qa-start]');
+    await waitFor(() => qa.evaluate(`Boolean(document.querySelector('.playing'))`), 'QA Adventure start');
+    await qa.click('[data-choice]');
+    await waitFor(() => qa.evaluate(`Boolean(localStorage.getItem(${JSON.stringify(QA_KEY)})) && !document.querySelector('#save-pending-overlay')`), 'QA save write');
+    assert.equal(await initial.evaluate(`localStorage.getItem(${JSON.stringify(SAVE_KEY)})`), productionBeforeQa, 'QA activity must leave production save unchanged');
+    results.assertions.push('production and QA key separation');
+
+    await qa.evaluate(`(()=>{for(const key of [${JSON.stringify(QA_KEY)},${JSON.stringify(`${QA_KEY}.backup.v1`)},${JSON.stringify(`${QA_KEY}.backup-prior.v1`)},${JSON.stringify(`${QA_KEY}.recovery-raw.v1`)}])localStorage.removeItem(key)})()`);
+    await qa.call('Page.reload');
+    await qa.waitSelector('#begin');
+    await waitFor(() => qa.evaluate(`!document.querySelector('.launch-splash')`), 'fresh isolated QA fixture');
+    await qa.evaluate(`window.__phase7OriginalSetItem=Storage.prototype.setItem;Storage.prototype.setItem=function(key,value){if(key===${JSON.stringify(QA_KEY)})throw new DOMException('Synthetic quota failure','QuotaExceededError');return window.__phase7OriginalSetItem.call(this,key,value)}`);
+    await qa.click('#begin');
+    await waitFor(() => qa.evaluate(`Boolean(document.querySelector('.recovery-screen'))`), 'visible failed-write recovery state');
+    assert.equal(await qa.evaluate(`localStorage.getItem(${JSON.stringify(QA_KEY)})`), null, 'failed initial write must not be represented as durably saved');
+    assert.match(await qa.evaluate(`document.querySelector('.recovery-screen').innerText`), /could not be verified|could not be safely stored/i);
+    results.assertions.push('injected browser quota failure is reported as unsaved, with no false primary write');
+
+    const stale = await openPage(browser.port, root);
+    pages.push(stale);
+    await stale.waitSelector('#begin');
+    await waitFor(() => stale.evaluate(`!document.querySelector('.launch-splash')`), 'second tab initialization');
+    await initial.waitSelector('#begin');
+    await initial.click('#begin');
+    await waitFor(() => initial.evaluate(`Boolean(document.querySelector('.playing'))`), 'current tab resume');
+    await initial.click('[data-choice]');
+    await waitFor(() => stale.evaluate(`Boolean(document.querySelector('.recovery-screen'))`), 'stale tab conflict screen');
+    assert.match(await stale.evaluate(`document.querySelector('.recovery-screen').innerText`), /changed in another tab/i);
+    await stale.click('#reload-latest-save');
+    await waitFor(() => stale.evaluate(`!document.querySelector('.recovery-screen') && !document.querySelector('.launch-splash')`), 'stale tab reload of latest save');
+    results.assertions.push('stale-tab writes stop after external save changes');
+
+    await initial.evaluate(`localStorage.setItem(${JSON.stringify(SAVE_KEY)}, '{"raw malformed synthetic progress"')`);
+    await initial.call('Page.reload');
+    await initial.waitSelector('.recovery-screen');
+    assert.equal(await initial.evaluate(`localStorage.getItem(${JSON.stringify(SAVE_KEY)})`), '{"raw malformed synthetic progress"');
+    const restoreAvailable = await initial.evaluate(`Boolean(document.querySelector('#restore-local-backup'))`);
+    assert.equal(restoreAvailable, true, 'validated local backup must be offered explicitly');
+    for (const viewport of [{ width: 320, height: 720 }, { width: 375, height: 667 }, { width: 390, height: 844 }, { width: 430, height: 932 }]) {
+      await initial.call('Emulation.setDeviceMetricsOverride', { ...viewport, deviceScaleFactor: 1, mobile: true });
+      const dimensions = await initial.evaluate('({width:innerWidth,scrollWidth:document.documentElement.scrollWidth,height:innerHeight,scrollHeight:document.documentElement.scrollHeight})');
+      assert.equal(dimensions.scrollWidth <= dimensions.width, true, `recovery content overflows horizontally at ${viewport.width}x${viewport.height}`);
+      assert.equal(await initial.evaluate(`Boolean(document.querySelector('#restore-local-backup')?.getBoundingClientRect().width)`), true);
+    }
+    await initial.evaluate('window.confirm = () => true');
+    await initial.evaluate('window.confirm = () => false');
+    const malformedBeforeCancelledRestore = await initial.evaluate(`localStorage.getItem(${JSON.stringify(SAVE_KEY)})`);
+    await initial.click('#restore-local-backup');
+    assert.equal(await initial.evaluate(`localStorage.getItem(${JSON.stringify(SAVE_KEY)})`), malformedBeforeCancelledRestore, 'cancelled backup restoration must leave primary data unchanged');
+    await initial.evaluate('window.confirm = () => true');
+    await initial.click('#restore-local-backup');
+    await waitFor(() => initial.evaluate(`JSON.parse(localStorage.getItem(${JSON.stringify(SAVE_KEY)})).character.name === 'Imported synthetic traveler' && !document.querySelector('.recovery-screen')`), 'explicit validated backup restoration');
+    const rawRecovery = await initial.evaluate(`JSON.parse(localStorage.getItem(${JSON.stringify(`${SAVE_KEY}.recovery-raw.v1`)})).raw`);
+    assert.equal(rawRecovery, '{"raw malformed synthetic progress"');
+    await initial.click('#open-save-tools');
+    await initial.waitSelector('#export-recovery-record');
+    await initial.click('#export-recovery-record');
+    const recoveryExportPath = await waitFor(async () => {
+      const files = await readdir(downloads);
+      const file = files.find((name) => name.startsWith('lets-go-shall-we-recovery-record-') && name.endsWith('.json'));
+      return file ? path.join(downloads, file) : null;
+    }, 'raw recovery record export');
+    const recoveryExport = JSON.parse(await readFile(recoveryExportPath, 'utf8'));
+    assert.equal(recoveryExport.raw, '{"raw malformed synthetic progress"');
+    results.assertions.push('malformed save is protected, cancelled restore is inert, recovery export preserves exact bytes');
+
+    for (const page of pages) await assertNoRuntimeExceptions(page, 'isolated persistence session');
+    results.assertions.push('no uncaught application runtime exceptions');
+    results.browser = await (await fetch(`http://127.0.0.1:${browser.port}/json/version`)).json().then((info) => info.Browser);
+    return results;
+  } finally {
+    for (const page of pages) page.close();
+    await stopChrome(browser?.process);
+    if (server) await new Promise((resolve) => server.close(resolve));
+    await removeTemporaryDirectory(temp);
+  }
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+  try {
+    const args = parseArgs(process.argv.slice(2));
+    const result = await runSaveRecoveryBrowserCheck({ chrome: args.chrome ?? process.env.CHROME_BIN, dist: args.dist ?? 'dist', baseUrl: args['base-url'] });
+    console.log(JSON.stringify(result, null, 2));
+  } catch (error) {
+    console.error(`Save recovery browser check failed: ${error.stack ?? error.message}`);
+    process.exitCode = 1;
+  }
+}

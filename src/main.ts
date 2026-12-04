@@ -9,7 +9,8 @@ import { filterQaScenarios, renderQaPanel } from './qaPanel';
 import { getScenario, SCENARIOS } from './scenarios';
 import { isQaMode, selectScenario, simulateScenarioSelection } from './scenarioSelection';
 import { attachLongPress, buildNormalModeUrl, buildQaEntryUrl, QA_BANNER_HOLD_MS } from './qaLongPress';
-import { EMPTY_SAVE, loadQaSave, loadSave, QA_SAVE_KEY, SAVE_KEY, saveGame, saveQaGame } from './storage';
+import { EMPTY_SAVE, installExplicitSaveWithLock, loadSaveResult, priorBackupStorageKey, QA_SAVE_KEY, readRawRecovery, SAVE_KEY, saveGameWithLock, type BackupReadResult, type RawRecoveryRecord, type SaveLockManager, type SaveStorage } from './storage';
+import { createSaveExport, parseSaveExport, type ImportedSavePreview } from './saveBackup';
 import type { SaveData } from './types';
 import { formatGlobalTotal, normalizeCounterEndpoint, readGlobalTotal, submitGlobalCompletionWithRetry } from './completionCounter';
 import { createHomeSceneRotation, HOME_SCENE_LAST_KEY, HOME_SCENES, homeSceneIndex, QA_HOME_SCENE_LAST_KEY, type HomeScene, type HomeSceneStorage } from './homeScenes';
@@ -22,16 +23,42 @@ import { endedTravelerMilestoneCopy, gearCapacityMilestoneCopy } from './progres
 
 const app = document.querySelector<HTMLDivElement>('#app')!;
 const qaEnabled = isQaMode(window.location.search);
-let state: SaveData = qaEnabled ? loadQaSave() : loadSave();
+const saveKey = qaEnabled ? QA_SAVE_KEY : SAVE_KEY;
+const saveStorage: SaveStorage | null = (() => { try { return window.localStorage; } catch { return null; } })();
+const startupLoad = loadSaveResult(saveStorage ?? undefined, saveKey);
+type RecoveryPanel = { kind: string; message: string; raw: string | null; backup: BackupReadResult; priorBackup?: BackupReadResult; allowFresh: boolean; allowRestore: boolean; data?: SaveData };
+function hasVerifiedBackup(backup: BackupReadResult, priorBackup?: BackupReadResult): boolean {
+  return backup.status === 'VALID' || priorBackup?.status === 'VALID';
+}
+function loadedData(result: ReturnType<typeof loadSaveResult>): result is Extract<ReturnType<typeof loadSaveResult>, { data: SaveData }> {
+  return result.status === 'MISSING' || result.status === 'VALID' || result.status === 'MIGRATED';
+}
+let state: SaveData = loadedData(startupLoad) ? startupLoad.data : structuredClone(EMPTY_SAVE);
+let expectedRaw: string | null = startupLoad.status === 'MISSING' ? null : 'raw' in startupLoad ? startupLoad.raw : null;
+let recoveryPanel: RecoveryPanel | null = loadedData(startupLoad) ? null : {
+  kind: startupLoad.status === 'RECOVERABLE' ? startupLoad.kind : startupLoad.status,
+  message: startupLoad.status === 'RECOVERABLE' || startupLoad.status === 'MALFORMED' || startupLoad.status === 'INVALID' || startupLoad.status === 'UNSUPPORTED_VERSION' || startupLoad.status === 'MIGRATION_FAILED' || startupLoad.status === 'STORAGE_UNAVAILABLE' ? startupLoad.message : 'Saved progress needs attention.',
+  raw: 'raw' in startupLoad ? startupLoad.raw : null,
+  backup: startupLoad.backup,
+  priorBackup: startupLoad.priorBackup,
+  allowFresh: (startupLoad.status === 'RECOVERABLE' || startupLoad.status === 'MALFORMED' || startupLoad.status === 'INVALID' || startupLoad.status === 'UNSUPPORTED_VERSION' || startupLoad.status === 'MIGRATION_FAILED') && 'raw' in startupLoad && startupLoad.raw !== null,
+  allowRestore: hasVerifiedBackup(startupLoad.backup, startupLoad.priorBackup) && startupLoad.status !== 'STORAGE_UNAVAILABLE',
+};
+let startupMigrationPending = false;
+if (startupLoad.status === 'MIGRATED' && saveStorage) {
+  startupMigrationPending = true;
+  recoveryPanel = { kind: 'MIGRATION_PENDING', message: 'Preparing this older save safely before opening it…', raw: startupLoad.raw, backup: startupLoad.backup, priorBackup: startupLoad.priorBackup, allowFresh: false, allowRestore: false, data: startupLoad.data };
+}
 let cleanupBannerQaEntry: (() => void) | null = null;
-let screen: 'home' | 'play' | 'bank' | 'retire' = state.run?.status === 'active' ? 'home' : 'home';
+let screen: 'home' | 'play' | 'bank' | 'retire' | 'saves' = 'home';
 let inventoryOpen = false;
 let successRewardsOpen = state.run?.status === 'success' && state.run.rewardSelectionOpen === true;
 let pendingBankDestructive: { kind: 'item'; itemId: string } | { kind: 'empty' } | null = null;
 let bankConfirmReturnSelector = '#back';
 const homeSceneStorage: HomeSceneStorage = (() => {
-  try { return window.localStorage; }
-  catch { return { getItem: () => null, setItem: () => undefined }; }
+  return saveStorage?.getItem && saveStorage.setItem
+    ? { getItem: (key) => saveStorage.getItem!(key), setItem: (key, value) => saveStorage.setItem!(key, value) }
+    : { getItem: () => null, setItem: () => undefined };
 })();
 const homeSceneStorageKey = qaEnabled ? QA_HOME_SCENE_LAST_KEY : HOME_SCENE_LAST_KEY;
 const homeSceneRotation = createHomeSceneRotation(homeSceneStorage, homeSceneStorageKey, Math.random, state.run?.homeSceneId);
@@ -44,8 +71,58 @@ let globalTotalRequested = false;
 let completionFlushRunning = false;
 let counterLastRequestResult = counterEndpoint ? 'Not requested' : 'Not configured';
 let qaSelectionMonth: number | null = null;
-
-function persist(): void { qaEnabled ? saveQaGame(state) : saveGame(state); }
+let pendingWrites = 0;
+let writeQueue: Promise<void> = Promise.resolve();
+let pendingImport: ImportedSavePreview | null = null;
+let saveNotice = '';
+let recoveryActionPending = false;
+let recoveryActionLabel = 'Saving progress…';
+function updateSavePendingOverlay(): void {
+  const existing = document.querySelector<HTMLElement>('#save-pending-overlay');
+  if (pendingWrites > 0 || recoveryActionPending) {
+    app.setAttribute('aria-busy', 'true');
+    app.inert = true;
+    if (existing) return;
+    const overlay = document.createElement('div');
+    overlay.id = 'save-pending-overlay';
+    overlay.className = 'save-pending-overlay';
+    overlay.setAttribute('role', 'status');
+    overlay.setAttribute('aria-live', 'polite');
+    overlay.textContent = recoveryActionPending ? recoveryActionLabel : 'Saving progress…';
+    document.body.append(overlay);
+  } else {
+    app.removeAttribute('aria-busy');
+    app.inert = false;
+    existing?.remove();
+  }
+}
+function browserLockManager(): SaveLockManager | undefined {
+  try { return navigator.locks as unknown as SaveLockManager | undefined; } catch { return undefined; }
+}
+function persist(): boolean {
+  if (recoveryPanel || recoveryActionPending || !saveStorage) return false;
+  let snapshot: SaveData;
+  try { snapshot = structuredClone(state); }
+  catch { const latest = loadSaveResult(saveStorage, saveKey); recoveryPanel = { kind: 'WRITE_FAILED', message: 'Progress could not be prepared for saving. Your last stored save remains unchanged.', raw: expectedRaw, backup: latest.backup, priorBackup: latest.priorBackup, allowFresh: false, allowRestore: false, data: state }; render(); return false; }
+  pendingWrites += 1;
+  updateSavePendingOverlay();
+  writeQueue = writeQueue.then(async () => {
+    try {
+      if (recoveryPanel || recoveryActionPending) return;
+      const result = await saveGameWithLock(snapshot, saveStorage, saveKey, expectedRaw, browserLockManager());
+      expectedRaw = result.raw;
+    } catch (error) {
+      const freshRead = loadSaveResult(saveStorage, saveKey);
+      const message = error instanceof Error ? error.message : 'Progress could not be safely stored.';
+      recoveryPanel = { kind: error instanceof Error && 'kind' in error ? String(error.kind) : 'WRITE_FAILED', message, raw: expectedRaw, backup: freshRead.backup, priorBackup: freshRead.priorBackup, allowFresh: false, allowRestore: false, data: state };
+    } finally {
+      pendingWrites -= 1;
+      updateSavePendingOverlay();
+      if (pendingWrites === 0) render();
+    }
+  });
+  return true;
+}
 function itemName(id: string): string { return ITEMS[id]?.name ?? id; }
 function itemStateLabel(id: string): string {
   const record = itemState(state, id);
@@ -158,7 +235,16 @@ function bindQaPanel(): void {
   });
   document.querySelector('[data-qa-reset-character]')?.addEventListener('click', () => { state.character = null; state.run = null; persist(); rotateHomeScene(); screen = 'home'; render(); });
   document.querySelector('[data-qa-clear-save]')?.addEventListener('click', () => {
-    localStorage.removeItem(QA_SAVE_KEY); state = structuredClone(EMPTY_SAVE); rotateHomeScene(); screen = 'home'; render();
+    if (!window.confirm('Clear the QA save, both local snapshots, and its raw recovery record? Production progress is kept separate.')) return;
+    try {
+      if (!saveStorage) throw new Error('Local storage is unavailable.');
+      if (!saveStorage.removeItem) throw new Error('This browser does not allow removing the QA storage keys.');
+      saveStorage.removeItem(QA_SAVE_KEY);
+      saveStorage.removeItem(`${QA_SAVE_KEY}.backup.v1`);
+      saveStorage.removeItem(priorBackupStorageKey(QA_SAVE_KEY));
+      saveStorage.removeItem(`${QA_SAVE_KEY}.recovery-raw.v1`);
+      state = structuredClone(EMPTY_SAVE); expectedRaw = null; rotateHomeScene(); screen = 'home'; render();
+    } catch { saveNotice = 'QA data could not be cleared. No production data was touched.'; render(); }
   });
   document.querySelector('[data-qa-set-completions]')?.addEventListener('click', () => {
     const input = document.querySelector<HTMLInputElement>('#qa-completions');
@@ -280,7 +366,8 @@ function shell(content: string, extra = '', style = ''): void {
   cleanupBannerQaEntry?.();
   cleanupBannerQaEntry = null;
   const qaModeBanner = qaEnabled ? '<div class="qa-mode-banner" role="status"><strong>QA MODE</strong><button type="button" data-exit-qa>Exit QA</button></div>' : '';
-  app.innerHTML = `<main class="app-shell ${extra}"${style ? ` style="${style}"` : ''}>${qaModeBanner}${content}${renderQaPanel(qaEnabled, state, SCENARIOS, ITEMS, qaSelectionMonth, counterDiagnostics())}${renderUtilityFeatures(feedbackContext(state, SCENARIOS, qaEnabled, window.innerWidth))}<footer><span>MIRPWORKS · v0.1</span><span>Saved on this device</span></footer></main>`;
+  app.innerHTML = `<main class="app-shell ${extra}"${style ? ` style="${style}"` : ''}>${qaModeBanner}${content}${renderQaPanel(qaEnabled, state, SCENARIOS, ITEMS, qaSelectionMonth, counterDiagnostics())}${renderUtilityFeatures(feedbackContext(state, SCENARIOS, qaEnabled, window.innerWidth))}<footer><button class="save-tools-link" type="button" id="open-save-tools">Save &amp; Recovery</button><span>MIRPWORKS · v0.1</span><span>${pendingWrites ? 'Saving progress…' : 'Saved on this device'}</span></footer></main>`;
+  document.querySelector<HTMLButtonElement>('#open-save-tools')?.addEventListener('click', () => { screen = 'saves'; render(); });
   document.querySelector<HTMLButtonElement>('[data-exit-qa]')?.addEventListener('click', () => {
     window.location.replace(buildNormalModeUrl(window.location.href));
   });
@@ -396,7 +483,286 @@ function bindHomeSceneQaControls(): void {
   document.querySelector('[data-home-scene-next]')?.addEventListener('click', () => move(1));
 }
 
+function downloadLocalFile(filename: string, contents: string): void {
+  const blob = new Blob([contents], { type: 'application/json;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = filename;
+  anchor.hidden = true;
+  document.body.append(anchor);
+  anchor.click();
+  anchor.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function saveFileTimestamp(): string {
+  return new Date().toISOString().replaceAll(':', '-').replace(/\.\d{3}Z$/, 'Z');
+}
+
+function exportCurrentSave(data = state): void {
+  const stamp = saveFileTimestamp();
+  downloadLocalFile(`lets-go-shall-we-save-${stamp}.json`, createSaveExport(data, saveKey));
+  saveNotice = 'A local backup file was prepared by your browser. It has not been sent anywhere.';
+  if (!recoveryPanel) renderSaveManagement();
+}
+
+function exportRawSave(raw: string, failure: string): void {
+  const record = { format: 'lgsw-raw-recovery.v1', formatVersion: 1, game: 'lets-go-shall-we', namespace: qaEnabled ? 'qa' : 'production', capturedAt: new Date().toISOString(), failure, raw };
+  downloadLocalFile(`lets-go-shall-we-raw-recovery-${saveFileTimestamp()}.json`, JSON.stringify(record, null, 2));
+}
+
+function exportRawRecoveryRecord(record: RawRecoveryRecord): void {
+  downloadLocalFile(`lets-go-shall-we-recovery-record-${saveFileTimestamp()}.json`, JSON.stringify(record, null, 2));
+  saveNotice = 'The local recovery record was exported. Its raw entries are not validated playable saves.';
+  if (!recoveryPanel) renderSaveManagement();
+}
+
+function bindImportControl(): void {
+  const picker = document.querySelector<HTMLInputElement>('#save-import-file');
+  picker?.addEventListener('change', async () => {
+    const file = picker.files?.[0];
+    if (!file) { saveNotice = 'No file was selected. Your current save has not changed.'; render(); return; }
+    if (file.size > 2 * 1024 * 1024) { pendingImport = null; saveNotice = 'This file is larger than the 2 MB import limit. Your current save has not changed.'; picker.value = ''; render(); return; }
+    try {
+      const preview = parseSaveExport(await file.text(), saveKey);
+      pendingImport = preview;
+      saveNotice = '';
+    } catch (error) {
+      pendingImport = null;
+      saveNotice = error instanceof Error ? error.message : 'This backup could not be read. Your current save has not changed.';
+    }
+    picker.value = '';
+    render();
+  });
+  document.querySelector<HTMLButtonElement>('#cancel-save-import')?.addEventListener('click', () => {
+    pendingImport = null; saveNotice = 'Import cancelled. Your current save has not changed.'; render();
+  });
+  document.querySelector<HTMLButtonElement>('#confirm-save-import')?.addEventListener('click', () => { void confirmImportedSave(); });
+}
+
+async function confirmImportedSave(): Promise<void> {
+  const preview = pendingImport;
+  if (!preview || !saveStorage || recoveryPanel?.kind === 'CONFLICT' || recoveryActionPending) return;
+  const name = preview.data.character?.name ?? 'No active Traveler';
+  const completions = preview.data.character?.adventuresCompleted ?? 0;
+  const replaces = state.character ? `${state.character.name} (${state.character.adventuresCompleted} completed)` : 'the current local save';
+  if (!window.confirm(`Import ${name} (${completions} completed) from ${preview.exportedAt}? This replaces ${replaces} with the selected snapshot. The current save will be kept as a local recovery copy where possible.`)) return;
+  recoveryActionPending = true; recoveryActionLabel = 'Verifying and importing the selected backup…'; updateSavePendingOverlay();
+  await writeQueue;
+  try {
+    const result = await installExplicitSaveWithLock(preview.data, saveStorage, saveKey, expectedRaw, browserLockManager());
+    state = preview.data;
+    expectedRaw = result.raw;
+    recoveryPanel = null;
+    pendingImport = null;
+    saveNotice = 'Backup imported and verified in local storage.';
+    successRewardsOpen = state.run?.status === 'success' && state.run.rewardSelectionOpen === true;
+    screen = 'home';
+  } catch (error) {
+    saveNotice = error instanceof Error ? error.message : 'The backup was not installed. Your current save remains protected.';
+    const current = loadSaveResult(saveStorage, saveKey);
+    const kind = error instanceof Error && 'kind' in error ? String(error.kind) : 'WRITE_FAILED';
+    recoveryPanel = { kind, message: saveNotice, raw: expectedRaw, backup: current.backup, priorBackup: current.priorBackup, allowFresh: false, allowRestore: kind !== 'CONFLICT' && hasVerifiedBackup(current.backup, current.priorBackup), data: state };
+  } finally {
+    recoveryActionPending = false; updateSavePendingOverlay();
+  }
+  render();
+}
+
+function recoveryMessage(): string {
+  if (recoveryPanel?.kind === 'MIGRATION_PENDING') return recoveryPanel.message;
+  if (recoveryPanel?.kind === 'CONFLICT') return 'This save changed in another tab or was removed while this page was open. This tab has stopped saving so it cannot replace the newer state.';
+  if (recoveryPanel?.kind === 'STORAGE_UNAVAILABLE') return recoveryPanel.data
+    ? 'This browser cannot currently verify or store the latest progress. The current session is only in memory and may be lost if this page closes; retry storage access or export the readable snapshot before leaving.'
+    : 'This browser cannot currently read the game’s local storage. No new Traveler has been created.';
+  if (recoveryPanel?.data) return `Saving stopped: ${recoveryPanel.message} Your last stored progress is still available for review.`;
+  return `We couldn’t safely load your saved progress. ${recoveryPanel?.raw !== null ? 'The original stored value is still present and has not been replaced by recovery.' : 'The browser did not provide the stored value, so its contents could not be verified.'} ${recoveryPanel?.message ?? ''}`;
+}
+
+function renderRecovery(): void {
+  const backupCandidates = [
+    { slot: 'latest' as const, result: recoveryPanel?.backup },
+    { slot: 'prior' as const, result: recoveryPanel?.priorBackup },
+  ].filter((candidate): candidate is { slot: 'latest' | 'prior'; result: Extract<BackupReadResult, { status: 'VALID' }> } => candidate.result?.status === 'VALID');
+  const backup = backupCandidates[0]?.result.data ?? null;
+  const backupSummary = backupCandidates.length
+    ? backupCandidates.map(({ slot, result }) => `<p class="save-preview"><strong>${slot === 'latest' ? 'Verified local snapshot' : 'Earlier verified snapshot'}</strong><br>${safeText(result.data.character?.name ?? 'No active Traveler')} · ${result.data.character?.adventuresCompleted ?? 0} completed · Bank ${result.data.bank.length}/5${result.data.run?.status === 'active' ? ' · active Adventure included' : result.data.run?.status === 'success' ? ' · pending ending/reward state included' : ''}</p>`).join('')
+    : '<p class="save-note">No validated local recovery snapshot is available.</p>';
+  const rawRecovery = readRawRecovery(saveStorage, saveKey);
+  const rawToExport = recoveryPanel?.raw ?? rawRecovery?.raw ?? null;
+  const importPreview = pendingImport ? `<section class="save-preview"><h2>Backup preview</h2><p>${safeText(pendingImport.data.character?.name ?? 'No active Traveler')} · ${pendingImport.data.character?.adventuresCompleted ?? 0} completed · Bank ${pendingImport.data.bank.length}/5 · ${pendingImport.data.run?.status === 'active' ? 'active Adventure' : pendingImport.data.run?.status === 'success' ? 'ending/reward in progress' : 'no active Adventure'}</p><button class="primary" id="confirm-save-import">Import this snapshot</button><button class="text-button" id="cancel-save-import">Cancel import</button></section>` : '';
+  const importArea = !saveStorage || recoveryPanel?.kind === 'STORAGE_UNAVAILABLE'
+    ? '<section class="save-import-area"><h2>Import unavailable</h2><p>Import is disabled until this browser can safely verify local storage. Retry storage access first; no file has been installed.</p></section>'
+    : `<section class="save-import-area"><h2>Import a local backup</h2><p>A supported backup stays on this device. Choosing a file only previews it; it does not replace progress.</p><label class="file-picker-label" for="save-import-file">Choose backup file</label><input id="save-import-file" type="file" accept="application/json,.json" aria-label="Choose a Let’s Go, Shall We? backup file">${importPreview}${saveNotice ? `<p class="save-notice" role="status">${safeText(saveNotice)}</p>` : ''}</section>`;
+  app.innerHTML = `<main class="app-shell recovery-screen"><section class="resume-card" role="alert"><div class="eyebrow">Local save protection</div><h1>Let’s take care of your journey.</h1><p>${safeText(recoveryMessage())}</p>${recoveryPanel?.kind === 'MIGRATION_PENDING' ? '<p role="status">A verified save update is in progress. This page will open when it finishes.</p>' : ''}${backupSummary}<div class="stack">${recoveryPanel?.kind === 'CONFLICT' ? '<button class="primary" id="reload-latest-save">Reload latest saved progress</button>' : '<button class="primary" id="retry-save-load">Try loading again</button>'}${recoveryPanel?.kind === 'MISSING_AFTER_CONFLICT' ? '<button class="danger-ghost" id="initialize-after-removal">Start with an empty save</button>' : ''}${recoveryPanel?.data && recoveryPanel.kind !== 'CONFLICT' && recoveryPanel.kind !== 'MIGRATION_PENDING' ? '<button id="retry-save-write">Try saving this readable snapshot again</button>' : ''}${recoveryPanel?.allowRestore && backup ? '<button id="restore-local-backup">Restore verified local snapshot</button>' : ''}${rawToExport !== null ? '<button id="export-raw-save">Export original stored data</button>' : ''}${rawRecovery ? '<button id="export-recovery-record">Export saved recovery record</button>' : ''}${recoveryPanel?.data ? '<button id="export-readable-save">Export the last readable snapshot</button>' : ''}${recoveryPanel?.allowFresh && saveStorage ? '<button class="danger-ghost" id="start-fresh-recovery">Start fresh after preserving this data</button>' : ''}</div>${importArea}<p class="fine-print">The game stores progress in this browser. Recovery cannot protect against all browser-data deletion or loss of this device. A downloaded backup file is yours to keep separately.</p></section></main>`;
+  if (recoveryPanel?.allowRestore && backupCandidates.some(({ slot }) => slot === 'latest') && backupCandidates.some(({ slot }) => slot === 'prior')) {
+    const button = document.createElement('button'); button.id = 'restore-prior-backup'; button.textContent = 'Restore earlier verified snapshot';
+    document.querySelector('.recovery-screen .stack')?.append(button);
+  }
+  for (const candidate of [
+    { id: 'export-corrupt-backup', label: 'Export unreadable local snapshot', result: recoveryPanel?.backup },
+    { id: 'export-corrupt-prior-backup', label: 'Export unreadable earlier snapshot', result: recoveryPanel?.priorBackup },
+  ]) if (candidate.result?.status === 'INVALID' && candidate.result.raw !== null) {
+    const button = document.createElement('button'); button.id = candidate.id; button.textContent = candidate.label;
+    document.querySelector('.recovery-screen .stack')?.append(button);
+  }
+  document.querySelector('#retry-save-load')?.addEventListener('click', () => { void reloadSavedState(); });
+  document.querySelector('#reload-latest-save')?.addEventListener('click', () => { void reloadSavedState(); });
+  document.querySelector('#retry-save-write')?.addEventListener('click', () => { if (!recoveryPanel?.data) return; state = recoveryPanel.data; recoveryPanel = null; persist(); render(); });
+  document.querySelector('#export-raw-save')?.addEventListener('click', () => { if (rawToExport !== null) exportRawSave(rawToExport, recoveryPanel?.kind ?? rawRecovery?.failure ?? 'unreadable-save'); });
+  document.querySelector('#export-corrupt-backup')?.addEventListener('click', () => { if (recoveryPanel?.backup.status === 'INVALID' && recoveryPanel.backup.raw !== null) exportRawSave(recoveryPanel.backup.raw, 'unreadable-local-backup'); });
+  document.querySelector('#export-corrupt-prior-backup')?.addEventListener('click', () => { if (recoveryPanel?.priorBackup?.status === 'INVALID' && recoveryPanel.priorBackup.raw !== null) exportRawSave(recoveryPanel.priorBackup.raw, 'unreadable-earlier-snapshot'); });
+  document.querySelector('#export-recovery-record')?.addEventListener('click', () => { if (rawRecovery) exportRawRecoveryRecord(rawRecovery); });
+  document.querySelector('#export-readable-save')?.addEventListener('click', () => { if (recoveryPanel?.data) exportCurrentSave(recoveryPanel.data); });
+  document.querySelector('#restore-local-backup')?.addEventListener('click', () => { void restoreLocalBackup(undefined, recoveryPanel?.kind === 'MISSING_AFTER_CONFLICT' ? null : expectedRaw); });
+  document.querySelector('#restore-prior-backup')?.addEventListener('click', () => { if (recoveryPanel?.priorBackup?.status === 'VALID') void restoreLocalBackup(recoveryPanel.priorBackup, recoveryPanel.kind === 'MISSING_AFTER_CONFLICT' ? null : expectedRaw); });
+  document.querySelector('#start-fresh-recovery')?.addEventListener('click', () => { void startFreshAfterRecovery(); });
+  document.querySelector('#initialize-after-removal')?.addEventListener('click', () => { void initializeAfterExternalRemoval(); });
+  bindImportControl();
+}
+
+async function reloadSavedState(): Promise<void> {
+  if (!saveStorage) { saveNotice = 'Local storage is still unavailable. No data was changed.'; render(); return; }
+  if (recoveryPanel?.kind === 'CONFLICT') {
+    let currentRaw: string | null;
+    try { currentRaw = saveStorage.getItem?.(saveKey) ?? null; }
+    catch { saveNotice = 'Local storage is still unavailable. No data was changed.'; render(); return; }
+    if (currentRaw === null) {
+      const latestMissing = loadSaveResult(saveStorage, saveKey);
+      expectedRaw = null;
+      recoveryPanel = { kind: 'MISSING_AFTER_CONFLICT', message: 'This save was removed in another tab or by clearing browser data. A remaining local snapshot, if present, is shown separately and will not be restored automatically.', raw: null, backup: latestMissing.backup, priorBackup: latestMissing.priorBackup, allowFresh: false, allowRestore: hasVerifiedBackup(latestMissing.backup, latestMissing.priorBackup) };
+      render(); return;
+    }
+  }
+  const latest = loadSaveResult(saveStorage, saveKey);
+  if (!loadedData(latest)) {
+    recoveryPanel = { kind: latest.status === 'RECOVERABLE' ? latest.kind : latest.status, message: 'The latest stored data still needs recovery.', raw: 'raw' in latest ? latest.raw : null, backup: latest.backup, priorBackup: latest.priorBackup, allowFresh: (latest.status === 'RECOVERABLE' || latest.status === 'MALFORMED' || latest.status === 'INVALID' || latest.status === 'UNSUPPORTED_VERSION' || latest.status === 'MIGRATION_FAILED') && 'raw' in latest && latest.raw !== null, allowRestore: hasVerifiedBackup(latest.backup, latest.priorBackup) };
+    saveNotice = latest.status === 'RECOVERABLE' || latest.status === 'MALFORMED' || latest.status === 'INVALID' || latest.status === 'UNSUPPORTED_VERSION' || latest.status === 'MIGRATION_FAILED' || latest.status === 'STORAGE_UNAVAILABLE' ? latest.message : '';
+    render(); return;
+  }
+  if (latest.status === 'MIGRATED') {
+    recoveryPanel = { kind: 'MIGRATION_PENDING', message: 'Preparing this older save safely before opening it…', raw: latest.raw, backup: latest.backup, priorBackup: latest.priorBackup, allowFresh: false, allowRestore: false, data: latest.data };
+    render();
+    try {
+      const result = await saveGameWithLock(latest.data, saveStorage, saveKey, latest.raw, browserLockManager());
+      state = latest.data; expectedRaw = result.raw; recoveryPanel = null;
+    } catch (error) {
+      recoveryPanel = { kind: 'MIGRATION_FAILED', message: error instanceof Error ? error.message : 'The save update could not be verified.', raw: latest.raw, backup: latest.backup, priorBackup: latest.priorBackup, allowFresh: false, allowRestore: hasVerifiedBackup(latest.backup, latest.priorBackup), data: latest.data };
+    }
+  } else {
+    state = latest.data; expectedRaw = latest.raw; recoveryPanel = null;
+  }
+  saveNotice = ''; screen = 'home'; render();
+}
+
+async function restoreLocalBackup(selected?: Extract<BackupReadResult, { status: 'VALID' }>, expected = expectedRaw): Promise<void> {
+  const panel = recoveryPanel;
+  const backup = selected ?? (panel?.backup.status === 'VALID' ? panel.backup : panel?.priorBackup?.status === 'VALID' ? panel.priorBackup : null);
+  if (!saveStorage || !backup || panel?.kind === 'CONFLICT' || recoveryActionPending) return;
+  const warning = `Restore ${backup.data.character?.name ?? 'this saved state'} (${backup.data.character?.adventuresCompleted ?? 0} completed)? This replaces the current snapshot and may return to an earlier point in time.`;
+  if (!window.confirm(warning)) return;
+  recoveryActionPending = true; recoveryActionLabel = 'Restoring the selected local snapshot…'; updateSavePendingOverlay();
+  try {
+    await writeQueue;
+    const result = await installExplicitSaveWithLock(backup.data, saveStorage, saveKey, expected, browserLockManager(), backup.slot);
+    state = backup.data; expectedRaw = result.raw; recoveryPanel = null; pendingImport = null; successRewardsOpen = state.run?.status === 'success' && state.run.rewardSelectionOpen === true; screen = 'home'; saveNotice = 'Verified local snapshot restored.'; render();
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'The snapshot could not be restored. Existing recovery data remains available.';
+    if (panel) recoveryPanel = { ...panel, message };
+    else {
+      const current = loadSaveResult(saveStorage, saveKey);
+      const kind = error instanceof Error && 'kind' in error ? String(error.kind) : 'WRITE_FAILED';
+      recoveryPanel = { kind, message, raw: expectedRaw, backup: current.backup, priorBackup: current.priorBackup, allowFresh: false, allowRestore: kind !== 'CONFLICT' && hasVerifiedBackup(current.backup, current.priorBackup), data: state };
+    }
+    render();
+  } finally {
+    recoveryActionPending = false; updateSavePendingOverlay();
+  }
+}
+
+async function startFreshAfterRecovery(): Promise<void> {
+  const panel = recoveryPanel;
+  if (!saveStorage || !panel?.allowFresh || panel.raw === null || recoveryActionPending) return;
+  if (!window.confirm('Start with an empty save? The unreadable value will first be preserved as a local raw-recovery record. If that preservation fails, the game will not replace it.')) return;
+  recoveryActionPending = true; recoveryActionLabel = 'Preserving the original before starting fresh…'; updateSavePendingOverlay();
+  try {
+    const result = await installExplicitSaveWithLock(structuredClone(EMPTY_SAVE), saveStorage, saveKey, panel.raw, browserLockManager());
+    state = structuredClone(EMPTY_SAVE); expectedRaw = result.raw; recoveryPanel = null; screen = 'home'; saveNotice = 'A fresh save is ready. The previous raw data remains available from Save & Recovery.'; render();
+  } catch (error) {
+    recoveryPanel = { ...panel, message: error instanceof Error ? error.message : 'The original save was not replaced.' };
+    render();
+  } finally {
+    recoveryActionPending = false; updateSavePendingOverlay();
+  }
+}
+
+async function initializeAfterExternalRemoval(): Promise<void> {
+  if (!saveStorage || recoveryPanel?.kind !== 'MISSING_AFTER_CONFLICT' || recoveryActionPending) return;
+  if (!window.confirm('The primary save is missing. Start with an empty save? Any remaining local snapshot stays available and will not be restored unless you choose it.')) return;
+  recoveryActionPending = true; recoveryActionLabel = 'Starting with an empty local save…'; updateSavePendingOverlay();
+  try {
+    const result = await installExplicitSaveWithLock(structuredClone(EMPTY_SAVE), saveStorage, saveKey, null, browserLockManager());
+    state = structuredClone(EMPTY_SAVE); expectedRaw = result.raw; recoveryPanel = null; screen = 'home'; render();
+  } catch (error) {
+    const panel = recoveryPanel;
+    if (panel) recoveryPanel = { ...panel, message: error instanceof Error ? error.message : 'The new save could not be initialized.' };
+    render();
+  } finally {
+    recoveryActionPending = false; updateSavePendingOverlay();
+  }
+}
+
+function renderSaveManagement(): void {
+  const rawRecord = readRawRecovery(saveStorage, saveKey);
+  const latest = loadSaveResult(saveStorage ?? undefined, saveKey);
+  const missingPrimaryBackup = latest.status === 'MISSING' && latest.backup.status === 'VALID' ? latest.backup : null;
+  const restorableBackups = latest.status !== 'STORAGE_UNAVAILABLE'
+    ? [latest.backup, latest.priorBackup].filter((entry): entry is Extract<BackupReadResult, { status: 'VALID' }> => entry.status === 'VALID')
+    : [];
+  const restorableBackup = restorableBackups[0] ?? null;
+  const status = pendingWrites ? 'Save in progress…' : latest.status === 'STORAGE_UNAVAILABLE' ? 'This browser could not verify that the current session is durably saved.' : 'The current save is available locally.';
+  const preview = pendingImport ? `<section class="save-preview"><h2>Backup preview</h2><p><strong>${safeText(pendingImport.data.character?.name ?? 'No active Traveler')}</strong> · ${pendingImport.data.character?.adventuresCompleted ?? 0} completed · Bank ${pendingImport.data.bank.length}/5 · ${pendingImport.data.run?.status === 'active' ? 'active Adventure included' : pendingImport.data.run?.status === 'success' ? 'pending reward state included' : 'no active Adventure'}</p><p class="fine-print">Exported ${safeText(pendingImport.exportedAt)}${pendingImport.migrated ? ' · supported legacy fields will be normalized' : ''}. Import replaces the whole save snapshot.</p><button class="primary" id="confirm-save-import">Import this snapshot</button><button class="text-button" id="cancel-save-import">Cancel import</button></section>` : '';
+  shell(`<section class="resume-card save-management"><div class="eyebrow">Your journey, kept on this device</div><h1>Save &amp; Recovery</h1><p role="status">${status}</p><p>The game saves progress locally in this browser. Export a backup file if you want a copy outside browser storage. Importing an older file replaces this save with that earlier snapshot.</p><section class="save-preview"><h2>Current snapshot</h2><p><strong>${safeText(state.character?.name ?? 'No active Traveler')}</strong> · ${state.character?.adventuresCompleted ?? 0} completed · Bank ${state.bank.length}/5${state.run?.status === 'active' ? ' · active Adventure' : state.run?.status === 'success' ? ' · ending or reward decision in progress' : ''}</p><p class="fine-print">Exports include the Traveler, Bank, active Adventure, pending reward, possessions, condition, Knowledge, History, Lore, Contacts, Favors, money, and saved selection history. Decorative home-scene preference and local settings remain in this browser and are not included.</p></section>${restorableBackup ? `<section class="save-preview" role="status"><h2>${missingPrimaryBackup ? 'A local snapshot is available' : 'Previous verified snapshot'}</h2><p>${safeText(restorableBackup.data.character?.name ?? 'No active Traveler')} · ${restorableBackup.data.character?.adventuresCompleted ?? 0} completed · Bank ${restorableBackup.data.bank.length}/5${restorableBackup.data.run?.status === 'active' ? ' · active Adventure included' : restorableBackup.data.run?.status === 'success' ? ' · pending reward included' : ''}. This is a coherent earlier snapshot and will replace the current save only if you confirm.</p><button id="restore-missing-backup">Review and restore this snapshot</button></section>` : ''}<div class="stack"><button class="primary" id="export-save">Export Save</button></div><section class="save-import-area"><h2>Import Save</h2><p>Selecting a file previews its contents. No change is made until you confirm the replacement.</p><label class="file-picker-label" for="save-import-file">Choose backup file</label><input id="save-import-file" type="file" accept="application/json,.json" aria-label="Choose a Let’s Go, Shall We? backup file">${preview}${rawRecord ? `<p class="save-note">${(rawRecord.additional?.length ?? 0) + 1} unreadable original value(s) are preserved in local recovery storage. They are not validated playable saves.</p><button id="export-recovery-record">Export saved recovery record</button>` : ''}${saveNotice ? `<p class="save-notice" role="status">${safeText(saveNotice)}</p>` : ''}</section><button class="text-button" id="back-to-game">Return to game</button></section>`, 'centered save-management-screen');
+  if (restorableBackups.length > 1) {
+    const section = document.createElement('section');
+    section.className = 'save-preview';
+    const title = document.createElement('h2'); title.textContent = 'Earlier verified snapshot';
+    const data = restorableBackups[1].data;
+    const description = document.createElement('p');
+    description.textContent = `${data.character?.name ?? 'No active Traveler'} · ${data.character?.adventuresCompleted ?? 0} completed · Bank ${data.bank.length}/5. This is an earlier coherent snapshot.`;
+    const button = document.createElement('button'); button.id = 'restore-earlier-backup'; button.textContent = 'Review and restore earlier snapshot';
+    section.append(title, description, button);
+    document.querySelector('.save-management .save-import-area')?.before(section);
+    button.addEventListener('click', () => { void restoreLocalBackup(restorableBackups[1], latest.status === 'MISSING' ? null : latest.raw); });
+  }
+  if (latest.status === 'STORAGE_UNAVAILABLE' || !saveStorage) {
+    document.querySelector('#save-import-file')?.remove();
+    document.querySelector('.save-import-area .file-picker-label')?.remove();
+    const notice = document.createElement('p'); notice.className = 'save-notice'; notice.setAttribute('role', 'alert'); notice.textContent = 'Import is unavailable until local storage can be safely verified. No file has been installed.';
+    document.querySelector('.save-import-area')?.append(notice);
+  }
+  document.querySelector('#export-save')?.addEventListener('click', () => exportCurrentSave());
+  document.querySelector('#export-recovery-record')?.addEventListener('click', () => { if (rawRecord) exportRawRecoveryRecord(rawRecord); });
+  document.querySelector('#restore-missing-backup')?.addEventListener('click', () => { if (restorableBackup) void restoreLocalBackup(restorableBackup, latest.status === 'MISSING' ? null : latest.raw); });
+  document.querySelector('#back-to-game')?.addEventListener('click', () => { screen = state.run?.status === 'active' ? 'home' : 'home'; saveNotice = ''; render(); });
+  bindImportControl();
+}
+
+async function completeStartupMigration(): Promise<void> {
+  if (!startupMigrationPending || startupLoad.status !== 'MIGRATED' || !saveStorage) return;
+  try {
+    const result = await saveGameWithLock(startupLoad.data, saveStorage, saveKey, startupLoad.raw, browserLockManager());
+    expectedRaw = result.raw;
+    recoveryPanel = null;
+  } catch (error) {
+    recoveryPanel = { kind: 'MIGRATION_FAILED', message: error instanceof Error ? error.message : 'This older save could not be safely updated.', raw: startupLoad.raw, backup: startupLoad.backup, priorBackup: startupLoad.priorBackup, allowFresh: false, allowRestore: hasVerifiedBackup(startupLoad.backup, startupLoad.priorBackup), data: startupLoad.data };
+  } finally { startupMigrationPending = false; render(); }
+}
+
 function render(): void {
+  if (recoveryPanel) return renderRecovery();
+  if (screen === 'saves') return renderSaveManagement();
   if (screen === 'play') return renderPlay();
   if (screen === 'bank') return renderBank();
   if (screen === 'retire') return renderRetire();
@@ -524,6 +890,8 @@ function renderPlay(): void {
 }
 
 async function flushPendingGlobalCompletions(): Promise<void> {
+  await writeQueue;
+  if (recoveryPanel) return;
   if (!counterEndpoint || completionFlushRunning) return;
   completionFlushRunning = true;
   try {
@@ -687,6 +1055,14 @@ function renderRetire(): void {
   document.querySelector('#cancel')!.addEventListener('click', () => { screen = 'home'; render(); });
 }
 
+window.addEventListener('storage', (event) => {
+  if (event.key !== saveKey && event.key !== null) return;
+  if (event.newValue === expectedRaw) return;
+  const latest = loadSaveResult(saveStorage ?? undefined, saveKey);
+  recoveryPanel = { kind: 'CONFLICT', message: 'Storage changed outside this tab.', raw: expectedRaw, backup: latest.backup, priorBackup: latest.priorBackup, allowFresh: false, allowRestore: false, data: state };
+  render();
+});
+if (startupMigrationPending) void completeStartupMigration();
 render();
-void flushPendingGlobalCompletions();
+if (!recoveryPanel) void flushPendingGlobalCompletions();
 showLaunchSplash();

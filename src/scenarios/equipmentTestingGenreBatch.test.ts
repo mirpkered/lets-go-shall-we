@@ -12,7 +12,7 @@ import { TRADES_APPRENTICESHIP_GENRE_BATCH } from './tradesApprenticeshipGenreBa
 import { COMPETITION_GEAR_GENRE_BATCH } from './competitionGearGenreBatch';
 import { EXPEDITION_LOGISTICS_GENRE_BATCH } from './expeditionLogisticsGenreBatch';
 
-const memoryStorage = () => ({ value: '', setItem(_key: string, value: string) { this.value = value; }, getItem(_key: string) { return this.value; } });
+const memoryStorage = () => ({ value: null as string | null, setItem(_key: string, value: string) { this.value = value; }, getItem(_key: string) { return this.value; } });
 
 describe('Equipment Testing / Inventors / Field Trials batch', () => {
   it('does not narrate a clamp when the printer chose the wooden wedge', () => {

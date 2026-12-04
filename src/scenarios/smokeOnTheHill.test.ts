@@ -118,7 +118,7 @@ describe('Smoke on the Hill', () => {
     state = act(state, 'leaveFromLane');
     expect(state.run?.flags).toContain('fireLocated');
     expect(state.run?.flags).toContain('sawBarnOccupants');
-    const storage = { value: '', setItem(_key: string, value: string) { this.value = value; }, getItem() { return this.value; } };
+    const storage = { value: null as string | null, setItem(_key: string, value: string) { this.value = value; }, getItem() { return this.value; } };
     saveGame(state, storage);
     state = loadSave(storage);
     const text = sceneText(SMOKE_ON_THE_HILL.scenes.walkAwayEnding, state);

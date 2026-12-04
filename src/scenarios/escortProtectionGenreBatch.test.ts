@@ -114,7 +114,7 @@ describe('Escort / Protection genre batch', () => {
     const after = choose(carried, scenario, choice, () => 0);
     expect(after.run?.sceneId).toBe('partial');
     expect(sceneText(scenario.scenes.partial, after)).toMatch(/confirms continuity.*does not make the leaning pole safe/i);
-    const storage = { value: '', setItem(_key: string, value: string) { this.value = value; }, getItem(_key: string) { return this.value; } };
+    const storage = { value: null as string | null, setItem(_key: string, value: string) { this.value = value; }, getItem(_key: string) { return this.value; } };
     saveGame(after, storage as never);
     const resumed = loadSave(storage as never);
     expect(sceneText(scenario.scenes.partial, resumed)).toMatch(/confirms continuity.*does not make the leaning pole safe/i);
@@ -164,7 +164,7 @@ describe('Escort / Protection genre batch', () => {
           state.run!.sceneId = scene.id;
           state = choose(state, scenario, choice, () => 0);
           expect(state.character?.money, `${scenarioId}.${scene.id}.${choice.id} pays ${amount}`).toBe(amount);
-          const storage = { value: '', setItem(_key: string, value: string) { this.value = value; }, getItem(_key: string) { return this.value; } };
+          const storage = { value: null as string | null, setItem(_key: string, value: string) { this.value = value; }, getItem(_key: string) { return this.value; } };
           saveGame(state, storage as never);
           expect(loadSave(storage as never).character?.money).toBe(amount);
         }
@@ -207,7 +207,7 @@ describe('Escort / Protection genre batch', () => {
     expect(withdrew.run?.sceneId).toBe('withdraw');
     expect(sceneText(scenario.scenes.withdraw, withdrew)).toContain('withholds the danger bonus');
     for (const state of [wonFight, withdrew]) {
-      const storage = { value: '', setItem(_key: string, value: string) { this.value = value; }, getItem(_key: string) { return this.value; } };
+      const storage = { value: null as string | null, setItem(_key: string, value: string) { this.value = value; }, getItem(_key: string) { return this.value; } };
       saveGame(state, storage as never);
       expect(loadSave(storage as never).character?.money).toBe(3);
     }

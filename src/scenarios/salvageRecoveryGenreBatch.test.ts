@@ -125,7 +125,7 @@ describe('Salvage / Recovery / Reclamation genre batch', () => {
     let returned = beginFresh(heap);
     returned = act(returned, heap, 'secureRecovery');
     expect(returned.run?.flags).toContain('the-station-yard-heap_limited_recovery');
-    const storage = { value: '', setItem(_key: string, value: string) { this.value = value; }, getItem(_key: string) { return this.value; } };
+    const storage = { value: null as string | null, setItem(_key: string, value: string) { this.value = value; }, getItem(_key: string) { return this.value; } };
     saveGame(returned, storage as never);
     returned = loadSave(storage as never);
     expect(sceneText(heap.scenes.decision, returned)).toMatch(/return the borrowed track gauge to railway stores/i);
@@ -190,7 +190,7 @@ describe('Salvage / Recovery / Reclamation genre batch', () => {
     expect(sceneText(washout.scenes.decision, secured)).toMatch(/returns them to the county/i);
     expect(meets(offer.requirements, secured)).toBe(true);
 
-    const storage = { value:'', setItem(_key:string, value:string) { this.value=value; }, getItem(_key:string) { return this.value; } };
+    const storage = { value: null as string | null, setItem(_key:string, value:string) { this.value=value; }, getItem(_key:string) { return this.value; } };
     saveGame(secured, storage as never);
     secured = loadSave(storage as never);
     expect(meets(offer.requirements, secured)).toBe(true);
@@ -255,7 +255,7 @@ describe('Salvage / Recovery / Reclamation genre batch', () => {
       : decision(scenario);
     state = act(state, scenario, 'acceptReleasedGear');
     state = openRewardResolution(state);
-    const storage = { value:'', setItem(_key:string, value:string) { this.value=value; }, getItem(_key:string) { return this.value; } };
+    const storage = { value: null as string | null, setItem(_key:string, value:string) { this.value=value; }, getItem(_key:string) { return this.value; } };
     saveGame(state, storage as never);
     state = loadSave(storage as never);
     expect(state.run?.scenarioId).toBe(scenario.id);

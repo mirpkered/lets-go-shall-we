@@ -1,0 +1,24 @@
+{
+  "schema": "lgsw-phase7-synthetic-save-measurements.v1",
+  "environment": {
+    "runtime": "Node.js v24.20.0",
+    "measurementDate": "2026-12-04",
+    "method": "Vitest performance.now() around synthetic in-memory Storage operations; timings are a single bounded run, not browser/mobile estimates",
+    "seed": "deterministic horizon-derived IDs; no random sampling",
+    "bankCapacity": 5,
+    "payload": "active run for nonzero horizons; up to 40 Lore, 33 Knowledge-like entries, horizon-count History flags, 20 Contacts, 20 Favors, 8 recent risk records, 5 scenario IDs, item state/provenance; 0-completion fixture has no run",
+    "roundTripAssertions": ["save", "validate", "reload", "export", "import parse", "coherent state equivalence", "verified checkpoint exists"],
+    "population": 8
+  },
+  "results": [
+    {"horizon":0,"primaryBytes":1241,"latestBackupBytes":1582,"exportBytes":2168,"firstWriteMs":1.902,"backupRotationMs":0.751,"loadAndValidationMs":1.922,"exportImportParseMs":0.791,"totalStorageWritesThroughRoundTrip":6},
+    {"horizon":1,"primaryBytes":2572,"latestBackupBytes":3104,"exportBytes":4381,"firstWriteMs":0.639,"backupRotationMs":0.422,"loadAndValidationMs":0.642,"exportImportParseMs":1.091,"totalStorageWritesThroughRoundTrip":3},
+    {"horizon":5,"primaryBytes":4240,"latestBackupBytes":4964,"exportBytes":6845,"firstWriteMs":0.342,"backupRotationMs":0.412,"loadAndValidationMs":0.681,"exportImportParseMs":0.507,"totalStorageWritesThroughRoundTrip":3},
+    {"horizon":10,"primaryBytes":6309,"latestBackupBytes":7269,"exportBytes":9891,"firstWriteMs":0.315,"backupRotationMs":0.446,"loadAndValidationMs":0.651,"exportImportParseMs":0.574,"totalStorageWritesThroughRoundTrip":3},
+    {"horizon":20,"primaryBytes":10452,"latestBackupBytes":11872,"exportBytes":15934,"firstWriteMs":0.517,"backupRotationMs":0.596,"loadAndValidationMs":0.76,"exportImportParseMs":0.798,"totalStorageWritesThroughRoundTrip":3},
+    {"horizon":50,"primaryBytes":13814,"latestBackupBytes":15480,"exportBytes":20433,"firstWriteMs":0.532,"backupRotationMs":0.765,"loadAndValidationMs":1.233,"exportImportParseMs":1.097,"totalStorageWritesThroughRoundTrip":3},
+    {"horizon":100,"primaryBytes":17909,"latestBackupBytes":19875,"exportBytes":25928,"firstWriteMs":1.235,"backupRotationMs":1.023,"loadAndValidationMs":1.803,"exportImportParseMs":1.072,"totalStorageWritesThroughRoundTrip":3},
+    {"horizon":200,"primaryBytes":26491,"latestBackupBytes":29057,"exportBytes":37310,"firstWriteMs":1.241,"backupRotationMs":1.405,"loadAndValidationMs":2.496,"exportImportParseMs":1.283,"totalStorageWritesThroughRoundTrip":3}
+  ],
+  "limitations": ["synthetic values, not real player data", "memory-backed Storage is faster than synchronous browser localStorage", "does not measure mobile hardware", "does not model origin quota or browser eviction"]
+}

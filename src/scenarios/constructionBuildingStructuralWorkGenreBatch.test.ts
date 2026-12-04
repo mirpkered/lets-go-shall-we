@@ -285,7 +285,7 @@ describe('Construction / Building / Structural Work batch',()=>{
     const knowledgeStory=BATCH.find(({id})=>id==='the-joint-that-opened-in-winter')!;
     let knowledgeState=reachSettlement(knowledgeStory);
     expect(knowledgeState.character?.knowledgeSources?.[KNOWLEDGE_FACTS.winterJointMovement.id]).toEqual([knowledgeStory.id]);
-    const knowledgeStorage={value:'',setItem(_key:string,value:string){this.value=value;},getItem(_key:string){return this.value;}};
+    const knowledgeStorage={value: null as string | null,setItem(_key:string,value:string){this.value=value;},getItem(_key:string){return this.value;}};
     saveGame(knowledgeState,knowledgeStorage as never);
     expect(loadSave(knowledgeStorage as never).character?.knowledgeKeys).toContain(KNOWLEDGE_FACTS.winterJointMovement.id);
     expect(loadSave(knowledgeStorage as never).character?.knowledgeSources?.[KNOWLEDGE_FACTS.winterJointMovement.id]).toEqual([knowledgeStory.id]);
@@ -293,7 +293,7 @@ describe('Construction / Building / Structural Work batch',()=>{
     const loreStory=BATCH.find(({id})=>id==='the-tower-without-its-shadow')!;
     let loreState=reachSettlement(loreStory);
     loreState=act(loreState,loreStory,'recordLore');
-    const loreStorage={value:'',setItem(_key:string,value:string){this.value=value;},getItem(_key:string){return this.value;}};
+    const loreStorage={value: null as string | null,setItem(_key:string,value:string){this.value=value;},getItem(_key:string){return this.value;}};
     saveGame(loreState,loreStorage as never);
     const loadedLore=loadSave(loreStorage as never).character?.lore??[];
     expect(loadedLore).toContain(loreStory.scenes.settle.choices.find(({id})=>id==='recordLore')!.effects!.lore![0]);

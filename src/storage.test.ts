@@ -216,12 +216,12 @@ describe('save compatibility', () => {
     expect(loadSave(storage)).toEqual(state);
   });
 
-  it('safely discards unknown or unsupported equipment-state upgrades while preserving the item', () => {
+  it('safely discards unsupported upgrades while preserving the item and opaque catalog records', () => {
     const character = newCharacter('Old Gear Save');
     const storage = memoryStorage(JSON.stringify({ version: 1, bank: ['travelRope'], character, run: null, itemStates: { travelRope: { condition: 'BROKEN', upgrades: [{ id: 'not-a-real-upgrade' }], provenance: [] }, unknownItem: { condition: 'DAMAGED', upgrades: [], provenance: [] } } }));
     const migrated = loadSave(storage);
     expect(migrated.bank).toEqual(['travelRope']);
-    expect(migrated.itemStates).toEqual({ travelRope: { condition: 'BROKEN', upgrades: [], provenance: [] } });
+    expect(migrated.itemStates).toEqual({ travelRope: { condition: 'BROKEN', upgrades: [], provenance: [] }, unknownItem: { condition: 'DAMAGED', upgrades: [], provenance: [] } });
   });
 
   it('preserves risk tier, risk history, injury, inventory loss and scene through save/reload', () => {

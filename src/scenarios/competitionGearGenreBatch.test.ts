@@ -60,7 +60,7 @@ describe('Gear Expansion Genre Batch 6 — Competitions / Wagers / Challenges', 
     const runnerUpPaid = act(sidingToRunnerUp(), siding, 'acceptRunnerUp');
     expect(runnerUpPaid.character?.money).toBe(7);
     expect(runnerUpPaid.character?.knowledge).toContain(sidingLesson);
-    const sidingStorage = { value:'', setItem(_key:string,value:string){this.value=value;}, getItem(_key:string){return this.value;} };
+    const sidingStorage = { value: null as string | null, setItem(_key:string,value:string){this.value=value;}, getItem(_key:string){return this.value;} };
     saveGame(runnerUpPaid, sidingStorage as never);
     expect(loadSave(sidingStorage as never).character?.knowledge).toContain(sidingLesson);
     const runnerUpDeclined = act(sidingToRunnerUp(), siding, 'declineRunnerUp');
@@ -98,7 +98,7 @@ describe('Gear Expansion Genre Batch 6 — Competitions / Wagers / Challenges', 
     expect(sceneText(longCarry.scenes.finish, deferredFinish)).toMatch(/offers to demonstrate the carrier changes/i);
     const beamDeclined = act(deferredFinish, longCarry, 'declinePurse');
     expect(beamDeclined.character?.knowledge).toContain(beamLesson);
-    const storage = { value:'', setItem(_key:string,value:string){this.value=value;}, getItem(_key:string){return this.value;} };
+    const storage = { value: null as string | null, setItem(_key:string,value:string){this.value=value;}, getItem(_key:string){return this.value;} };
     saveGame(beamPaid, storage as never);
     expect(loadSave(storage as never).character?.knowledge).toContain(beamLesson);
     const unpaidLate = (() => {

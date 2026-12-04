@@ -149,7 +149,7 @@ describe('wilderness, navigation, and camp life adventure batch', () => {
     expect(THE_SHORTCUT.scenes.shortRoute.choices).toHaveLength(0);
     expect(state.character?.knowledge).toContain(fact);
 
-    const storage = { value: '', setItem(_key: string, value: string) { this.value = value; }, getItem(_key: string) { return this.value; } };
+    const storage = { value: null as string | null, setItem(_key: string, value: string) { this.value = value; }, getItem(_key: string) { return this.value; } };
     saveGame(state, storage as never);
     state = loadSave(storage as never);
     expect(state.character?.knowledge).toContain(fact);

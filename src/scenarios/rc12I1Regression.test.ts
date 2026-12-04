@@ -108,7 +108,7 @@ describe('RC12 Pass I1 route-convergence regressions', () => {
     expect(state.run?.sceneId).toBe('identityAfter');
     expect(sceneText(adventure.scenes.identityAfter, state)).toMatch(/identity claim is still unresolved/i);
     expect(sceneText(adventure.scenes.identityAfter, state)).not.toMatch(/two brothers/i);
-    const storage = { value: '', getItem() { return this.value; }, setItem(_key: string, value: string) { this.value = value; } };
+    const storage = { value: null as string | null, getItem() { return this.value; }, setItem(_key: string, value: string) { this.value = value; } };
     saveGame(state, storage);
     expect(sceneText(adventure.scenes.identityAfter, loadSave(storage))).toMatch(/identity claim is still unresolved/i);
   });

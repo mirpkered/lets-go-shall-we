@@ -172,7 +172,7 @@ describe('commerce, bargains, and property adventure batch', () => {
     const mirror = act(mirrorStall, MARKET_DAY, 'trailOutfitter', 'buySignalMirror');
     expect(mirror.character?.money).toBe(0);
     expect(mirror.run?.inventory).toContain('roadsideSignalMirror');
-    const raw = { value: '' };
+    const raw = { value: null as string | null };
     saveGame(mirror, { setItem: (_key, value) => { raw.value = value; } });
     const resumed = loadSave({ getItem: () => raw.value });
     expect(resumed.run?.inventory).toContain('roadsideSignalMirror');

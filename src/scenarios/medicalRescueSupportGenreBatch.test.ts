@@ -117,7 +117,7 @@ describe('Medical / Rescue Support / Evacuation genre batch',()=>{
       const scenario=MEDICAL_RESCUE_SUPPORT_GEAR_BATCH.find(({id:scenarioId})=>scenarioId===id)!;
       let left=act(fresh(scenario),scenario,assessment);
       left=act(left,scenario,'abandon');
-      const storage={value:'',setItem(_key:string,value:string){this.value=value;},getItem(_key:string){return this.value;}};
+      const storage={value: null as string | null,setItem(_key:string,value:string){this.value=value;},getItem(_key:string){return this.value;}};
       saveGame(left,storage as never);
       left=loadSave(storage as never);
       left=actPayout(left,scenario,'decline');
@@ -197,7 +197,7 @@ describe('Medical / Rescue Support / Evacuation genre batch',()=>{
     expect(declined.character!.knowledge).toContain(mill.scenes.settle.choices.find(({id})=>id.startsWith('wageLearned'))!.effects!.knowledge![0]);
     expect(declined.character!.money).toBe(base);
 
-    const storage={value:'',setItem(_key:string,value:string){this.value=value;},getItem(_key:string){return this.value;}};
+    const storage={value: null as string | null,setItem(_key:string,value:string){this.value=value;},getItem(_key:string){return this.value;}};
     const saved=act(act(fresh(mill,'fieldBandageRoll'),mill,'useGear'),mill,'stay');
     saveGame(saved,storage as never);
     const resumed=loadSave(storage as never);
@@ -217,7 +217,7 @@ describe('Medical / Rescue Support / Evacuation genre batch',()=>{
     state=act(state,quarry,'protect');
     state=act(state,quarry,'stay');
     state=openRewardResolution(act(state,quarry,'gear'));
-    const storage={value:'',setItem(_key:string,value:string){this.value=value;},getItem(_key:string){return this.value;}};
+    const storage={value: null as string | null,setItem(_key:string,value:string){this.value=value;},getItem(_key:string){return this.value;}};
     saveGame(state,storage as never);
     const resumed=loadSave(storage as never);
     expect(resumed.run?.rewardPendingItems).toContain('canvasRescueSling');

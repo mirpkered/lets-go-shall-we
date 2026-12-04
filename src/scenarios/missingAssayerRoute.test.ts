@@ -25,7 +25,7 @@ describe('The Missing Assayer investigation payoff', () => {
     expect(state.run?.sceneId).toBe('the-missing-assayerDecision');
     expect(scenario.scenes[state.run!.sceneId].text).toMatch(/follow the trail to the blind shoulder/i);
 
-    let serialized = '';
+    let serialized: string | null = null;
     const storage = { setItem: (_key: string, value: string) => { serialized = value; }, getItem: () => serialized };
     saveGame(state, storage);
     state = loadSave(storage);

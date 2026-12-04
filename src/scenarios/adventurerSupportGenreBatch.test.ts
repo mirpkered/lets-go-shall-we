@@ -82,7 +82,7 @@ describe('Adventurer Support / Squire / Henchman genre batch', () => {
     const after = act(carried, scenario, 'kit_pad');
     const consequence = scenario.scenes.complication.textVariants?.find(({ requirements }) => meets(requirements, after))?.text;
     expect(consequence).toMatch(/spreads.*pressure.*cannot correct a shifting load/i);
-    const storage = { value: '', setItem(_key: string, value: string) { this.value = value; }, getItem(_key: string) { return this.value; } };
+    const storage = { value: null as string | null, setItem(_key: string, value: string) { this.value = value; }, getItem(_key: string) { return this.value; } };
     saveGame(after, storage as never);
     const resumed = loadSave(storage as never);
     expect(scenario.scenes.complication.textVariants?.find(({ requirements }) => meets(requirements, resumed))?.text).toBe(consequence);
@@ -118,7 +118,7 @@ describe('Adventurer Support / Squire / Henchman genre batch', () => {
     expect(state.run?.health).toBeLessThan(newCharacter('Support Batch Tester').maxHealth);
     expect(scenario.scenes.retreat.choices).toHaveLength(2);
 
-    const storage = { value: '', setItem(_key: string, value: string) { this.value = value; }, getItem(_key: string) { return this.value; } };
+    const storage = { value: null as string | null, setItem(_key: string, value: string) { this.value = value; }, getItem(_key: string) { return this.value; } };
     saveGame(state, storage as never);
     state = loadSave(storage as never);
     state = act(state, scenario, 'retreat_withdraw');
@@ -178,7 +178,7 @@ describe('Adventurer Support / Squire / Henchman genre batch', () => {
     state = openRewardResolution(state);
     const item = state.run?.rewardPendingItems?.[0];
     expect(item).toBeTruthy();
-    const storage = { value: '', setItem(_key: string, value: string) { this.value = value; }, getItem(_key: string) { return this.value; } };
+    const storage = { value: null as string | null, setItem(_key: string, value: string) { this.value = value; }, getItem(_key: string) { return this.value; } };
     saveGame(state, storage as never);
     const reloaded = loadSave(storage as never);
     expect(reloaded.run?.scenarioId).toBe(scenario.id);

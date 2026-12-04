@@ -123,6 +123,7 @@ This ruleset is living documentation. When authoring standards change, update th
 
 - Static GitHub Pages hosting under `/lets-go-shall-we/`, with no gameplay backend, accounts, cloud saves, or multiplayer.
 - Data-driven forward-only scenario engine; local autosave/resume; fictional story time; death, abandonment, and retirement behavior.
+- Protected local SaveData loading/writes, two bounded verified recovery snapshots, raw unreadable-save preservation, and confirmed local export/import; see [Save Recovery](SAVE-RECOVERY.md) and the [Phase 7 implementation report](PHASE-7-SAVE-RECOVERY-2026-12-04.md).
 - Five-slot persistent Bank for Gear/Relics; 1→2→3 Gear capacity milestones; typed Supplies, Relics, Assets, item condition, upgrades, repair, and safe ending-reward placement.
 - Normal weighted scenario selection with seasonal eligibility, category recovery, risk pressure, historical-presence modifier, character replay penalty, and recent exact-scenario exclusion.
 - Separate QA save with direct launch, state tools, selector simulation/diagnostics, seasonal override, diversity report, and content-quality audit.

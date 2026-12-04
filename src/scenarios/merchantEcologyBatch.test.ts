@@ -138,7 +138,7 @@ describe('fixed-stock merchant ecology', () => {
     expect(sold.bank).toEqual(['fieldBandageRoll']);
     expect(sold.character?.historyFlags).toContain('sold_climbing_pitons_at_hill_post');
 
-    const storage = { value: '', setItem(_key: string, value: string) { this.value = value; }, getItem(_key: string) { return this.value; } };
+    const storage = { value: null as string | null, setItem(_key: string, value: string) { this.value = value; }, getItem(_key: string) { return this.value; } };
     saveGame(sold, storage as never);
     const resumed = loadSave(storage as never);
     expect(resumed.character?.money).toBe(5);

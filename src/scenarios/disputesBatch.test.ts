@@ -140,7 +140,7 @@ describe('deception, disputes, and self-interest adventure batch', () => {
           expect(result.character?.knowledge, `${entry.scenario.id}.${choiceId}`).toContain(entry.fact);
         }
         const declined = act(initial, entry.scenario, entry.scene, entry.choices.at(-1)!);
-        const storage = { value: '', setItem(_key: string, value: string) { this.value = value; }, getItem(_key: string) { return this.value; } };
+        const storage = { value: null as string | null, setItem(_key: string, value: string) { this.value = value; }, getItem(_key: string) { return this.value; } };
         saveGame(declined, storage as never);
         const resumed = loadSave(storage as never);
         expect(resumed.character?.knowledge, `${entry.scenario.id} save/reload`).toContain(entry.fact);
@@ -172,7 +172,7 @@ describe('deception, disputes, and self-interest adventure batch', () => {
       let replied = start(THE_MISSING_SACK, selections);
       replied = act(replied, THE_MISSING_SACK, 'wagonStop', 'askLastStop');
       replied = act(replied, THE_MISSING_SACK, 'lastStopAsked', 'acceptSackReply');
-      const storage = { value: '', setItem(_key: string, value: string) { this.value = value; }, getItem(_key: string) { return this.value; } };
+      const storage = { value: null as string | null, setItem(_key: string, value: string) { this.value = value; }, getItem(_key: string) { return this.value; } };
       saveGame(replied, storage as never);
       replied = loadSave(storage as never);
       const text = sceneText(THE_MISSING_SACK.scenes.sackAccountFound, replied);
