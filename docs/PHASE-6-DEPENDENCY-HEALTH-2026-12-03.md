@@ -2,8 +2,10 @@
 
 | Field | Value |
 |---|---|
-| Status | Candidate remediation implemented; integrated validation pending. |
+| Status | Safe remediation implemented; protected validation and verified publication complete. |
 | Baseline source | `551576b2af52b3105a912428920c0b541a498e2f` |
+| Final main source | `6e52966bad2e3f3ba3d73fd2b477d28e114fe1f2` |
+| Final main tree | `855fe66600470e634dbaccf086c43a42fd30300b` |
 | Baseline lockfile SHA-256 | `97db8eb871e38b4a514544948c94f54cecf86ee8971654f28fb5808cc55ca400` |
 | Audit environment | Windows 11 Home, Node `v24.20.0`, npm `11.19.0`, Git `2.56.0.windows.2`, registry `https://registry.npmjs.org/` |
 **Audit date:** December 3, 2026
@@ -73,13 +75,37 @@ Focused Vitest 4 coverage passed for Phase 4/5 route and continuity tests (4 fil
 
 The first genuine protected PR run (`47248551825`) passed `npm ci`, release tools, weekly automation and RC12, then ran all 140 test files / 2,694 tests. Six exhaustive, synchronous graph/selection tests exceeded Vitest 4's enforced default 5-second test timeout; 2,688 tests passed and no assertion mismatch was reported. The same six tests passed on the immediately preceding exact-main Vitest 2 run (`47213545768`), where their measured durations were approximately 11–68 seconds. Vitest 2 did not interrupt these synchronous bodies at its nominal timeout, while Vitest 4 enforces the timeout after the body yields. To retain the complete existing state-space assertions under the new runner, those six tests receive explicit bounded timeouts: 30 seconds for five graph sweeps whose previous exact-main run took 11–20 seconds, and 90 seconds for the 25-adventure selection coverage previously measured at 68 seconds.
 
-The second protected PR run (`47250316964`) confirmed those six tests now pass; 2,691 of 2,694 tests passed across all 140 files. It exposed three additional pre-existing synchronous simulations whose exact-main Vitest 2 durations were 6.1–7.2 seconds: the sequential content-deployment save/history check, and graph traversals for *Hush Now* and *Last Light at Miller's Crossing*. Those receive 15-second per-test ceilings. The assertions, input profiles, migration behavior, and reachable-state checks remain unchanged. No test is omitted and no expectation is weakened. This is a bounded compatibility update for a real timeout-enforcement difference, not a test-suite reduction. The next genuine PR run remains the required acceptance gate.
+The second protected PR run (`47250316964`) confirmed those six tests now pass; 2,691 of 2,694 tests passed across all 140 files. It exposed three additional pre-existing synchronous simulations whose exact-main Vitest 2 durations were 6.1–7.2 seconds: the sequential content-deployment save/history check, and graph traversals for *Hush Now* and *Last Light at Miller's Crossing*. Those receive 15-second per-test ceilings. The assertions, input profiles, migration behavior, and reachable-state checks remain unchanged. No test is omitted and no expectation is weakened. This is a bounded compatibility update for a real timeout-enforcement difference, not a test-suite reduction. The subsequent protected PR run (`47251300721`) passed the unchanged 2,694-test population.
 
-The final committed-source validation and publication evidence will be appended after the protected PR gate. Since Vite/Vitest and the build toolchain change the production build process, a fresh exact-main production artifact and verified deployment are required if the PR merges.
+### Protected merge and production publication
+
+PR [#26](https://github.com/mirpkered/lets-go-shall-we/pull/26) merged normally on December 4, 2026. Its final head was `84407b49d32a03ceab6c8283a85402811173b38c`; the protected `pull_request` validation run [47251300721](https://github.com/mirpkered/lets-go-shall-we/actions/runs/47251300721) passed. The run performed a clean `npm ci`, all release and weekly automation checks, RC12, the complete 140-file / 2,694-test Vitest suite, TypeScript, production build, and release manifest verification. The six original timeout fixes and three subsequently discovered timeout fixes all passed. No test files or assertions were removed.
+
+The merge commit is `6e52966bad2e3f3ba3d73fd2b477d28e114fe1f2`, tree `855fe66600470e634dbaccf086c43a42fd30300b`. Its exact-main push validation [47251789688](https://github.com/mirpkered/lets-go-shall-we/actions/runs/47251789688) passed and uploaded production artifact `lgsw-release-dist` (artifact ID `15803335949`, 2,473,884 bytes). The artifact was also retrieved independently and passed `npm run release:verify -- --dist <artifact> --channel production --expected-source-sha 6e52966bad2e3f3ba3d73fd2b477d28e114fe1f2`: source tree matched, registry count was 907, and JavaScript, CSS and build-identity hashes were verified. The manifest SHA-256 is `c18e0687dc414fc256ce4c1dae3804f738d451eeb46e97f20cf5ebfdaa5bcbb8`.
+
+The existing verified publisher run [47252283584](https://github.com/mirpkered/lets-go-shall-we/actions/runs/47252283584) succeeded using validation run `47251789688`. It published gh-pages commit `bad036c362dc3786ba993ccfd9c96a96428f7f35`; the matching Pages deployment [47252333477](https://github.com/mirpkered/lets-go-shall-we/actions/runs/47252333477) completed successfully. Publisher Chromium verification reported the public and QA sites rendered with the exact source SHA, 907 Adventures and zero console errors. This verifies deployment and page rendering; it does not replace the requested interactive gameplay, save/reload, or viewport-specific browser smoke, which remained unavailable through the Windows browser helper.
+
+The exact-main lockfile SHA-256 remains `25619fe072569594e6d1926a4450bf0922019d5e103ad57f1587f5806529bc68`. The final candidate and production-only npm audits each reported zero known vulnerabilities. No deployment was skipped: build tooling changed, so the exact-main artifact was published through the established protected publisher.
 
 ## Residual risks and recovery
 
-The audited tree has no known advisories reported by npm, but this does not prove the absence of unknown vulnerabilities. The baseline Vite local-server advisories were conditionally applicable to the existing `vite --host 0.0.0.0` development server; no production runtime exposure was established. The first GitHub PR run successfully exercised the updated Node 24 actions and clean install but failed at the full suite for the six timeout cases described above; compatibility and publisher verification are not complete until a subsequent required check and exact-main workflows pass. The Windows computer-use helper stopped the interactive browser attempt because it could not establish the current URL with sufficient confidence. Therefore actual UI gameplay, mobile viewport interaction, and save/reload browser smoke are incomplete; this must not be represented as verified. Live publisher Chromium checks remain a separate release gate and do not replace this manual gameplay coverage.
+The final npm audits reported no known advisories, which does not prove the absence of unknown vulnerabilities. The baseline Vite local-server advisories were conditionally applicable to the existing `vite --host 0.0.0.0` development server; no production runtime exposure was established. The required PR check, exact-main validation, artifact verification, verified publisher, Pages deployment and live Chromium public/QA rendering all passed. The Windows computer-use helper stopped the interactive browser attempt because it could not establish the current URL with sufficient confidence. Interactive gameplay, save/reload, and viewport-specific browser smoke remain unverified and are the outstanding verification limitation.
+
+## Final evidence scorecard
+
+| Area | Result | Evidence |
+|---|---|---|
+| Repository and source identity | GREEN | PR #26 merged normally; exact main SHA/tree recorded above. |
+| Dependency inventory and provenance | GREEN | 95 locked non-root package records; registry URLs use npmjs; no Git dependencies or overrides. |
+| Critical/high/moderate/low npm advisories | GREEN | Final full and production-only npm audits each reported zero. |
+| Install-script policy | GREEN | npm 11 strict policy, exact-version reviewed allowlist, clean install, no pending scripts on Windows. |
+| Node, npm, Vite, Vitest compatibility | GREEN | Node 24/npm 11 install, full required CI suite, build and manifest passed. |
+| Lockfile reproducibility | GREEN | Clean `npm ci` passed locally and in exact-main CI with the committed lockfile. |
+| GitHub Actions and release integrity | GREEN | Pinned actions ran on real PR, exact-main and publisher workflows; exact artifact passed verification. |
+| Test coverage | GREEN | 140 files / 2,694 tests passed; assertions and test population preserved. |
+| Gameplay and save preservation | GREEN | No application, Adventure, save, or gameplay source changed; existing route and persistence tests passed. |
+| Interactive browser/mobile smoke | AMBER | Public and QA Chromium rendering passed with zero console errors; interactive route, save/reload, and viewport checks were not completed. |
+| Future maintenance readiness | GREEN | `docs/DEPENDENCY-MAINTENANCE.md` establishes supported versions, script policy, review steps, gates and monthly review cadence. |
 
 Rollback must use a normal protected PR to restore the prior dependency manifest, lockfile, npm policy, and action versions. Do not force-push or republish the old artifact without rechecking its source identity and security implications. Baseline source was `551576b2af52b3105a912428920c0b541a498e2f`; baseline lockfile SHA-256 is recorded above. Previous verified production source was `14df1de120517beed081e2c4cc6d8dbe7545b74f`, on Pages commit `f1a9ec15e9a5927a8cfff1abf74f3007639f67dc`.
 
