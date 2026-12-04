@@ -6,7 +6,7 @@ Date: December 4, 2026
 
 The implementation moves the 907 full Adventure graphs out of the initial JavaScript entry. A generated, exact selector/save-identity index remains eager; one integrity-checked story group loads after selection or for a saved active Adventure. QA-only story enumeration starts only in QA mode, and its picker renders at most 50 rows at a time while keeping all IDs searchable. A one-group in-memory content cache bounds story retention during a long journey.
 
-Five-run isolated Chromium measurements show materially faster title usability, first play and active-run resume across fast, typical-mobile and constrained-mobile emulation. The initial compressed JavaScript transfer fell from 1,222,102 bytes to 131,273 bytes. Same-origin compressed transfer through first play fell from roughly 1.44 MB to 405–421 KB. The source library, selector weights and seeded selection results are unchanged.
+Five-run isolated Chromium measurements show materially faster title usability, first play and active-run resume across fast, typical-mobile and constrained-mobile emulation. On the final build, initial compressed JavaScript transfer fell from 1,222,102 bytes to 131,823 bytes (89.2%). Same-origin compressed transfer through first play was 399–413 KB. The source library, selector weights and seeded selection results are unchanged.
 
 Other targeted changes shorten the launch overlay, retain visible scene-heading focus after a choice, improve four small-text color pairs, and preserve all emitted lazy assets in release verification. Existing Phase 7 recovery controls and save-write authority were retained. Chromium exercised actual gameplay, recovery and nine layout profiles. Safari, physical iPhone, VoiceOver/TalkBack and field metrics remain unverified.
 
@@ -27,7 +27,7 @@ Other targeted changes shorten the launch overlay, retain visible scene-heading 
 
 `npm run predev`, `prebuild`, `pretest` and the browser-test pre-script derive `src/generated/scenario-runtime.ts` and 32 content-addressed `public/scenario-data/*.json` groups from the canonical scenario registry. These generated files are ignored and must never be hand-edited. Full story data loads on the selected Adventure or active-run resume. QA loads the complete registry only after QA mode is opened; audit reports load only when requested.
 
-Current generated sizes: selector JSON 415,840 bytes (generated TypeScript module 501,625 bytes); story data 6,247,590 raw bytes / 1,401,198 gzip bytes across 32 groups. The current JS entry is about 642 KB raw / 131 KB gzip. Vite still reports a raw >500 KB main chunk and a static/dynamic import warning for `scenarioDiversity.ts`; the warnings were not suppressed.
+Current generated sizes: selector JSON 415,840 bytes (generated TypeScript module 501,625 bytes); story data 6,247,590 raw bytes / 1,401,198 gzip bytes across 32 groups. The current JS entry is 643,838 bytes raw / 131,520 bytes Vite-reported gzip (131,823 bytes browser transfer). Vite still reports a raw >500 KB main chunk and a static/dynamic import warning for `scenarioDiversity.ts`; the warnings were not suppressed.
 
 ## D. Performance methodology
 
@@ -37,30 +37,32 @@ Metrics use the browser performance API and Chromium DevTools. Transfer totals a
 
 ## E. Baseline and candidate results
 
-| Profile | Metric | Exact-main baseline p50 | Candidate p50 | Candidate p95 |
+| Profile | Metric | Exact-main baseline p50 | Final candidate p50 | Final candidate p95 |
 |---|---:|---:|---:|---:|
-| Fast | Title controls usable | 4.50 s | 1.45 s | 1.53 s |
-| Fast | Warm reload controls usable | 3.84 s | 1.15 s | 1.15 s |
-| Fast | First playable Adventure | 5.39 s | 1.60 s | 1.67 s |
-| Fast | Selection tap to playable | 0.86 s | 0.081 s | 0.10 s |
-| Fast | Active Adventure resume | 3.87 s | 1.17 s | 1.19 s |
-| Fast | Choice to rendered result | 11.1 ms | 10.1 ms | 15.8 ms |
-| Typical mobile | Title controls usable | 11.68 s | 2.91 s | 2.92 s |
-| Typical mobile | First playable Adventure | 13.58 s | 3.62 s | 3.63 s |
-| Typical mobile | Selection tap to playable | 1.84 s | 0.66 s | 0.69 s |
-| Typical mobile | Active Adventure resume | 4.11 s | 1.41 s | 1.43 s |
-| Typical mobile | Choice to rendered result | 13 ms | 25.6 ms | 48.9 ms |
-| Constrained mobile | Title controls usable | 27.57 s | 6.26 s | 6.29 s |
-| Constrained mobile | First playable Adventure | 31.75 s | 10.23 s | 10.92 s |
-| Constrained mobile | Selection tap to playable | 4.26 s | 3.96 s | 4.68 s |
-| Constrained mobile | Active Adventure resume | 4.33 s | 1.73 s | 1.82 s |
-| Constrained mobile | Choice to rendered result | 62 ms | 70.9 ms | 113.3 ms |
+| Fast | Title controls usable | 4.50 s | 1.432 s | 1.510 s |
+| Fast | Warm reload controls usable | 3.84 s | 1.146 s | 1.149 s |
+| Fast | First playable Adventure | 5.39 s | 1.543 s | 1.606 s |
+| Fast | Selection tap to playable | 0.86 s | 0.081 s | 0.088 s |
+| Fast | Active Adventure resume | 3.87 s | 1.168 s | 1.177 s |
+| Fast | Choice to rendered result | 11.1 ms | 10.2 ms | 15.3 ms |
+| Typical mobile | Title controls usable | 11.68 s | 2.919 s | 2.941 s |
+| Typical mobile | Warm reload controls usable | — | 1.393 s | 1.414 s |
+| Typical mobile | First playable Adventure | 13.58 s | 3.865 s | 3.915 s |
+| Typical mobile | Selection tap to playable | 1.84 s | 0.906 s | 0.988 s |
+| Typical mobile | Active Adventure resume | 4.11 s | 1.449 s | 1.512 s |
+| Typical mobile | Choice to rendered result | 13 ms | 45.5 ms | 49.8 ms |
+| Constrained mobile | Title controls usable | 27.57 s | 6.344 s | 6.355 s |
+| Constrained mobile | Warm reload controls usable | — | 1.646 s | 1.660 s |
+| Constrained mobile | First playable Adventure | 31.75 s | 10.641 s | 11.388 s |
+| Constrained mobile | Selection tap to playable | 4.26 s | 4.269 s | 5.023 s |
+| Constrained mobile | Active Adventure resume | 4.33 s | 1.764 s | 1.780 s |
+| Constrained mobile | Choice to rendered result | 62 ms | 95.0 ms | 147.3 ms |
 
-Five-run median initial compressed JavaScript fell 89.3% (1,222,102 → 131,285 bytes). Initial same-origin transfer fell 75–82% depending on profile (about 1.44–1.46 MB → 269–357 KB). Transfer through the first playable Adventure fell 72–73% (about 1.44–1.46 MB → 393–405 KB). One selected content group contributed a median 37–40 KB compressed in these samples. Selection tap-to-playable improved in all three profiles, including constrained emulation (4.26 → 3.96 s p50); first play improved 68–73% overall.
+Five-run median initial compressed JavaScript fell 89.2% (1,222,102 → 131,823 bytes). Initial same-origin transfer fell 75–82% depending on profile (about 1.44–1.46 MB → 269–354 KB). Transfer through the first playable Adventure fell about 72% (about 1.44–1.46 MB → 399–413 KB). One selected content group contributed a median 40.8–48.1 KB compressed. Title usability improved 68–77%; first playable access improved about 67–71%. Selection tap-to-playable improved substantially in fast and typical profiles, while constrained p50 was essentially unchanged (4.26 → 4.269 s) and p95 was 5.023 s. The final run has broader variability than the earlier candidate sample; the constrained result is not described as an improvement.
 
-Candidate median JS heap at the title was 2.66–2.67 MB versus baseline 11.81–11.93 MB; after the first story loaded it was 3.65–4.42 MB versus 11.81–11.93 MB. This is a Chromium heap sample, not a complete native/process-memory measurement.
+Candidate median JS heap at the title was 2.66–2.67 MB versus baseline 11.81–11.93 MB; after the first story loaded it was 3.51–3.76 MB versus 11.81–11.93 MB. This is a Chromium heap sample, not a complete native/process-memory measurement.
 
-QA picker readiness improved from 1.89s to 1.67s p50 (three fast-profile runs). Choice response remains responsive; its constrained p50/p95 is 70.9/113.3ms versus baseline 62/117.6ms. This lab result does not establish a field interaction improvement.
+QA picker readiness improved from 1.89s to 1.67s p50 (three fast-profile runs). Choice response remained 10.2/45.5/95.0 ms p50 in fast/typical/constrained profiles; constrained p95 was 147.3 ms versus baseline 117.6 ms. This is a small lab-measured slowdown under strongest throttling, not an interaction improvement. It remains below 150 ms in this five-run sample but close enough to warrant mobile playtest attention.
 
 ## F. Candidate decisions
 
@@ -96,7 +98,7 @@ The original full-object 907 selector on the same Node runner measured 1.64 / 3.
 
 ## I. Rendering, interaction and memory
 
-The game retains its existing DOM-rendering architecture. The change focuses on eliminating eager narrative evaluation, lazy QA modules, paginated QA DOM creation, bounding loaded-story retention and reusing diagnostics in simulations. Keyboard selection of a choice was verified with Enter; the new scene heading receives focus. Fast choice-to-result p50 was 9.3 ms. Typical/constrained lab values are recorded in §E; the slight increase under throttling is below 76 ms p50, but p95 constrained is 122 ms. Long-term heap across hundreds of actual human journeys was not measured.
+The game retains its existing DOM-rendering architecture. The change focuses on eliminating eager narrative evaluation, lazy QA modules, paginated QA DOM creation, bounding loaded-story retention and reusing diagnostics in simulations. Keyboard selection of a choice was verified with Enter; the new scene heading receives focus. Final choice-to-result p50 was 10.2 ms fast, 45.5 ms typical and 95.0 ms constrained; constrained p95 was 147.3 ms. Long-term heap across hundreds of actual human journeys was not measured.
 
 ## J. Persistence performance and Phase 7 safety
 
@@ -150,7 +152,7 @@ No Adventure definition, source ID, scene ID, narrative, choice, requirement, de
 
 ## Q. Source control and production
 
-Implementation branch: `codex/phase-8-mobile-performance-20261204`. Work began from an isolated worktree at exact main `c8cdb0f66ba0fb62dbd85b33aed0cb501ae3d30b`. PR, merge, exact-main validation, publisher, Pages deployment and live verification evidence will be recorded here after each protected release gate succeeds. No local `dist` directory is considered a release artifact.
+Implementation branch: `codex/phase-8-mobile-performance-20261204`. Work began from an isolated worktree at exact main `c8cdb0f66ba0fb62dbd85b33aed0cb501ae3d30b`. Protected PR [#31](https://github.com/mirpkered/lets-go-shall-we/pull/31) is open; its genuine required `LGSW Validation` check passed for head `c9b29b43f6ec14ded6a092f0080c7095ef427535` in run `47395304487`. Protected merge, exact-main validation, publisher, Pages deployment and live verification remain pending. No local `dist` directory is considered a release artifact.
 
 ## R. Human playtest guide
 
@@ -183,7 +185,7 @@ Implementation branch: `codex/phase-8-mobile-performance-20261204`. Work began f
 | 907–2,000 selector scaling | GREEN (synthetic projection) | 0.64ms p50 real, 1.63ms p50 at synthetic 2,000. |
 | Story memory retention | GREEN | One content group plus active definition in normal mode. |
 | QA picker | GREEN (lab) | 50 rendered rows, searchable all IDs; 1.65s p50. |
-| Choice responsiveness | GREEN with measurement caveat | 9–75ms p50; constrained p95 122ms. |
+| Choice responsiveness | AMBER under constrained emulation | 10–95 ms p50; constrained p95 147.3 ms (baseline 62 ms p50 / 117.6 ms p95); lab variance and throttling warrant human playtest. |
 | Save persistence performance | AMBER | Short fresh-save path only; no large-save browser measurement. |
 | Phase 7 save protections | GREEN | Isolated recovery suite passed; no persistence optimization. |
 | Mobile layout / touch sizing | GREEN (Chromium emulation) | Nine gameplay profiles and four recovery profiles; no horizontal overflow. |
