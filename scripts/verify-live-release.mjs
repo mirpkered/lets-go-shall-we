@@ -21,6 +21,22 @@ function references(html) {
   return { scripts, styles };
 }
 
+export function assertLiveEntryReferences(html, manifest, surface = 'Production') {
+  const refs = references(html);
+  const entryScripts = manifest.assets.filter(asset => asset.kind === 'javascript' && asset.entry === true);
+  const entryStyles = manifest.assets.filter(asset => asset.kind === 'stylesheet' && asset.entry === true);
+  if (refs.scripts.length !== entryScripts.length || refs.styles.length !== entryStyles.length) {
+    throw new Error(`${surface} HTML must reference exactly its manifest entry JavaScript and CSS bundles.`);
+  }
+  for (const asset of entryScripts) {
+    if (!refs.scripts.some(ref => ref.endsWith(`/${asset.path}`))) throw new Error(`${surface} HTML omits its manifest JavaScript entry bundle.`);
+  }
+  for (const asset of entryStyles) {
+    if (!refs.styles.some(ref => ref.endsWith(`/${asset.path}`))) throw new Error(`${surface} HTML omits its manifest CSS entry bundle.`);
+  }
+  return refs;
+}
+
 async function checkBrowser(chrome, url, { sourceSha, registryCount, qa }) {
   const profile = await mkdtemp(path.join(os.tmpdir(), `lgsw-browser-${process.pid}-${qa ? 'qa' : 'public'}-`));
   let result;
@@ -52,12 +68,7 @@ export async function verifyLiveRelease({ expectedSourceSha, validationRunId, ch
   for (const [index, htmlBytes] of [publicHtmlBytes, qaHtmlBytes].entries()) {
     const html = htmlBytes.toString('utf8');
     if (!html.includes(`name="lgsw-release-manifest" content="${RELEASE_BASE_PATH}${RELEASE_MANIFEST_NAME}"`)) throw new Error('Live HTML omits its canonical manifest reference.');
-    const refs = references(html);
-    if (refs.scripts.length !== 1 || refs.styles.length !== 1) throw new Error(`${index ? 'QA' : 'Public'} HTML must reference exactly one JavaScript and CSS bundle.`);
-    for (const asset of manifest.assets) {
-      if (asset.kind === 'javascript' && !refs.scripts.some(ref => ref.endsWith(`/${asset.path}`))) throw new Error('Live HTML points at an unexpected JavaScript bundle.');
-      if (asset.kind === 'stylesheet' && !refs.styles.some(ref => ref.endsWith(`/${asset.path}`))) throw new Error('Live HTML points at an unexpected CSS bundle.');
-    }
+    assertLiveEntryReferences(html, manifest, index ? 'QA' : 'Public');
   }
   for (const asset of manifest.assets) {
     const response = await get(`${publicUrl}${asset.path}`);

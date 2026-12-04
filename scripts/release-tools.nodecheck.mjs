@@ -7,6 +7,7 @@ import test from 'node:test';
 import { RELEASE_BASE_PATH, RELEASE_MANIFEST_NAME, isProductionSource, sha256, verifyReleaseDirectory } from './release-manifest.mjs';
 import { isCanonicalOrigin, staleApplicationAssets } from './publish-release.mjs';
 import { finalizeBuildAssetInventory } from './finalize-build-asset-inventory.nodecheck.mjs';
+import { assertLiveEntryReferences } from './verify-live-release.mjs';
 
 const sourceSha = 'a'.repeat(40);
 const sourceTree = 'b'.repeat(40);
@@ -95,6 +96,27 @@ test('complete asset inventory covers lazy executable chunks and rejects missing
   await rm(path.join(root, 'assets/qa-fixture.js'));
   await assert.rejects(verifyReleaseDirectory(root), /missing/);
   void identity;
+});
+
+test('live HTML references entry bundles while the manifest separately covers lazy executable chunks', () => {
+  const manifest = { assets: [
+    { kind: 'javascript', path: 'assets/index-entry.js', entry: true },
+    { kind: 'javascript', path: 'assets/qa-lazy.js' },
+    { kind: 'javascript', path: 'assets/content-quality-lazy.js' },
+    { kind: 'stylesheet', path: 'assets/index-entry.css', entry: true },
+    { kind: 'stylesheet', path: 'assets/qa-lazy.css' },
+  ] };
+  const html = `<script type="module" src="${RELEASE_BASE_PATH}assets/index-entry.js"></script><link rel="stylesheet" href="${RELEASE_BASE_PATH}assets/index-entry.css">`;
+  assert.deepEqual(assertLiveEntryReferences(html, manifest), {
+    scripts: [`${RELEASE_BASE_PATH}assets/index-entry.js`],
+    styles: [`${RELEASE_BASE_PATH}assets/index-entry.css`],
+  });
+  assert.throws(() => assertLiveEntryReferences(
+    html.replace('index-entry.js', 'stale-entry.js'), manifest,
+  ), /omits its manifest JavaScript entry bundle/);
+  assert.throws(() => assertLiveEntryReferences(
+    `${html}<script src="${RELEASE_BASE_PATH}assets/unlisted.js"></script>`, manifest,
+  ), /exactly its manifest entry/);
 });
 
 test('rejects a missing or malformed manifest', async t => {
