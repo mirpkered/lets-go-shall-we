@@ -203,12 +203,27 @@ test('completed and no-op cycles reject duplicate work; completion requires live
   assert.equal(nextWeek.state.cycleId, 'weekly-2026-12-13');
 });
 
+test('health gate rejects missing or unusable starting production evidence', () => {
+  const { repo } = fixture();
+  const { state } = publish(prepareClaim(repo, { scheduledDate: '2026-12-06', executionId: 'no-evidence' }));
+  for (const patch of [{}, { startingProductionIdentity: {} }, { startingProductionIdentity: { sourceSha: '  ' } }]) {
+    assert.throws(() => prepareAdvance(repo, { claimId: state.claimId, stage: 'HEALTH_GATE_PASSED', patch }),
+      error => error.code === 'MISSING_HEALTH_EVIDENCE');
+  }
+  const passed = publish(prepareAdvance(repo, { claimId: state.claimId, stage: 'HEALTH_GATE_PASSED',
+    patch: { startingProductionIdentity: { sourceSha: 'fixture-baseline' } } }));
+  assert.equal(passed.state.startingProductionIdentity.sourceSha, 'fixture-baseline');
+  assert.throws(() => prepareAdvance(repo, { claimId: state.claimId, stage: 'PLANNING', patch: { startingProductionIdentity: null } }),
+    error => error.code === 'MISSING_HEALTH_EVIDENCE');
+});
+
 test('completion requires the full ordered lifecycle and then becomes an idempotent no-op', () => {
   const { repo } = fixture();
   const claimed = publish(prepareClaim(repo, { scheduledDate: '2026-12-06', executionId: 'complete-run' }));
   let state = claimed.state;
   for (const stage of CYCLE_STAGES.slice(1)) {
-    state = publish(prepareAdvance(repo, { claimId: state.claimId, stage })).state;
+    state = publish(prepareAdvance(repo, { claimId: state.claimId, stage, patch: stage === 'HEALTH_GATE_PASSED'
+      ? { startingProductionIdentity: { sourceSha: 'fixture-baseline' } } : {} })).state;
   }
   assert.equal(state.stage, 'LIVE_VERIFIED');
   const completed = publish(prepareRelease(repo, {
