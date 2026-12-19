@@ -339,6 +339,12 @@ export function prepareAdvance(repoPath, { claimId, stage, patch = {}, now = new
     throw new WeeklyStateError('INVALID_TRANSITION', `Cannot advance from ${previous.stage} to ${stage}.`);
   }
   const safePatch = cleanRecordPatch(patch);
+  const identity = Object.hasOwn(safePatch, 'startingProductionIdentity')
+    ? safePatch.startingProductionIdentity : previous.startingProductionIdentity;
+  if (nextIndex >= CYCLE_STAGES.indexOf('HEALTH_GATE_PASSED')
+    && (!identity || Array.isArray(identity) || typeof identity.sourceSha !== 'string' || !identity.sourceSha.trim())) {
+    throw new WeeklyStateError('MISSING_HEALTH_EVIDENCE', 'Record the verified starting production source revision before passing the health gate.');
+  }
   const state = {
     ...previous,
     ...safePatch,
