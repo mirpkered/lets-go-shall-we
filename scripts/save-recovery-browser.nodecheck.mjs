@@ -212,18 +212,41 @@ async function runSaveRecoveryBrowserCheck({ chrome, dist, baseUrl, expectedCoun
     const initial = await openPage(browser.port, root);
     pages.push(initial);
     await waitFor(() => initial.evaluate(`document.querySelector('#begin') && !document.querySelector('.launch-splash')`), 'normal-mode new Traveler screen');
-    await initial.evaluate(`(()=>{const original=window.fetch.bind(window);let failed=false;window.fetch=async(input,init)=>{const url=typeof input==='string'?input:input instanceof URL?input.href:input.url;if(!failed&&url.includes('/scenario-data/')){failed=true;return new Response('synthetic interrupted content request',{status:503})}return original(input,init)}})()`);
+    await initial.evaluate(`(() => {
+      const original = window.fetch.bind(window);
+      const attempt = window.adventureTimeoutFixture = { paths: [], aborted: false };
+      window.fetch = (input, init) => {
+        const url = input instanceof Request ? input.url : String(input);
+        if (!url.includes('/scenario-data/')) return original(input, init);
+        attempt.paths.push(url);
+        if (attempt.paths.length > 1) return original(input, init);
+        const body = new ReadableStream({
+          start(controller) {
+            controller.enqueue(new TextEncoder().encode('{'));
+            init?.signal?.addEventListener('abort', () => {
+              attempt.aborted = true;
+              controller.error(init.signal.reason);
+            }, { once: true });
+          }
+        });
+        return Promise.resolve(new Response(body));
+      };
+    })()`);
     await initial.click('#begin');
-    await waitFor(() => initial.evaluate(`Boolean(document.querySelector('#retry-adventure-content') || document.querySelector('.playing'))`), 'Adventure load or safe retry screen');
-    const hasRetry = await initial.evaluate(`Boolean(document.querySelector('#retry-adventure-content'))`);
-    if (hasRetry) {
-      assert.equal(await initial.evaluate(`localStorage.getItem(${JSON.stringify(SAVE_KEY)})`), null, 'failed content loading must not create or replace a save');
-      assert.match(await initial.evaluate(`document.querySelector('.recovery-screen').innerText`), /save remains intact|progress has not changed/i);
-      await initial.click('#retry-adventure-content');
-      results.assertions.push('interrupted Adventure content load preserves the selected journey and retries safely');
-    }
+    await waitFor(() => initial.evaluate(`window.adventureTimeoutFixture.paths.length === 1 && document.querySelector('[role="status"] h1')?.textContent === 'Loading your Adventure'`), 'Adventure loading screen');
+    const selectedTitle = await initial.evaluate(`document.querySelector('[role="status"] p:last-child').textContent`);
+    await waitFor(() => initial.evaluate(`Boolean(document.querySelector('#retry-adventure-content'))`), 'timeout retry screen');
+    assert.equal(await initial.evaluate(`localStorage.getItem(${JSON.stringify(SAVE_KEY)})`), null, 'timed-out content must not create or replace a save');
+    assert.equal(await initial.evaluate(`window.adventureTimeoutFixture.aborted`), true, 'timed-out content request must be aborted');
+    const timeoutScreen = await initial.evaluate(`document.querySelector('.recovery-screen').innerText`);
+    assert.match(timeoutScreen, /took too long/i);
+    assert.ok(timeoutScreen.includes(selectedTitle), 'the timeout screen must keep the same Adventure');
+    await initial.click('#retry-adventure-content');
     await waitFor(() => initial.evaluate(`Boolean(document.querySelector('.playing') || document.querySelector('#retry-adventure-content'))`), 'new Traveler Adventure start or safe retry failure');
     assert.equal(await initial.evaluate(`Boolean(document.querySelector('.playing'))`), true, `Adventure retry should complete without changing progress. ${await initial.evaluate(`document.querySelector('.recovery-screen')?.innerText ?? ''`)}`);
+    const [stalledPath, retryPath] = await initial.evaluate(`window.adventureTimeoutFixture.paths`);
+    assert.equal(retryPath, stalledPath, 'retry must request the same Adventure group');
+    results.assertions.push('stalled Adventure body is aborted, opens Retry without writing a save, and retries the same Adventure group');
     let firstSave;
     for (let attempt = 0; attempt < 8; attempt += 1) {
       await initial.click('[data-choice]');

@@ -31,7 +31,10 @@ function scenariosForSelection(character: Character, completions: number): Chara
   return { ...character, adventuresCompleted: completions };
 }
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 describe('generated scenario runtime', () => {
   it('derives a complete ordered selector and save-identity index from the canonical registry', () => {
@@ -133,6 +136,52 @@ describe('generated scenario runtime', () => {
     const scenario = await loadScenario(entry.id, '/lets-go-shall-we/');
     expect(scenario?.id).toBe(entry.id);
     expect(Object.keys(scenario?.scenes ?? {})).toEqual(entry.sceneIds);
+  });
+
+  it.each(['headers', 'body'] as const)('times out stalled %s, aborts the shared request, and retries the same group', async (phase) => {
+    // Isolate the one-group cache from other cases.
+    vi.resetModules();
+    const { loadScenario: loadFresh } = await import('./scenarioRuntime');
+    const asset = SCENARIO_ASSETS[0];
+    const [id, anotherId] = asset.scenarioIds;
+    const bytes = await readFile(path.join(root, 'public', asset.path));
+    vi.useFakeTimers();
+
+    let finishBody!: (body: ArrayBuffer) => void;
+    const delayedBody = new Promise<ArrayBuffer>((resolve) => { finishBody = resolve; });
+    let finishHeaders!: (response: Response) => void;
+    const delayedHeaders = new Promise<Response>((resolve) => { finishHeaders = resolve; });
+    const arrayBuffer = vi.fn(() => delayedBody);
+    const fetchMock = vi.fn<(url: URL, init: RequestInit) => Promise<Response>>()
+      .mockImplementationOnce(async () => phase === 'headers' ? delayedHeaders : { ok: true, arrayBuffer } as unknown as Response)
+      .mockImplementationOnce(async () => new Response(bytes));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const shared = Promise.allSettled([loadFresh(id, '/'), loadFresh(anotherId, '/')]);
+    const signal = fetchMock.mock.calls[0][1].signal;
+    await vi.advanceTimersByTimeAsync(11_999);
+    expect(signal?.aborted).toBe(false);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(arrayBuffer).toHaveBeenCalledTimes(phase === 'body' ? 1 : 0);
+
+    await vi.advanceTimersByTimeAsync(1);
+    const failures = await shared;
+    expect(failures).toEqual(Array(2).fill(expect.objectContaining({
+      status: 'rejected',
+      reason: expect.objectContaining({ name: 'ScenarioContentLoadError', message: expect.stringMatching(/took too long/i) }),
+    })));
+    expect(signal?.aborted).toBe(true);
+
+    const retry = loadFresh(id, '/');
+    const lateInvalidResponse = new Response('not the group');
+    finishHeaders(lateInvalidResponse);
+    finishBody(await new Response('invalid body').arrayBuffer());
+    await expect(retry).resolves.toMatchObject({ id });
+    await expect(loadFresh(anotherId, '/')).resolves.toMatchObject({ id: anotherId });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock.mock.calls[1][0].href).toBe(fetchMock.mock.calls[0][0].href);
+    expect(fetchMock.mock.calls[1][1].signal?.aborted).toBe(false);
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it('bounds the retained content working set while allowing cached asset reloads', async () => {
