@@ -45,6 +45,16 @@ When the primary is unreadable, the recovery page offers only actions supported 
 
 ## Tests and recovery checks
 
-Relevant coverage is in `src/storage.test.ts`, `src/storageRecovery.test.ts`, `src/storageRecoveryStress.test.ts`, Bank/reward/lifecycle tests, and the isolated Chromium flow `npm run test:save-recovery:browser -- --chrome <path> --dist dist`. CI installs Chromium in its temporary runner and exercises ordinary save/reload, export/import/cancel, production/QA separation, stale-tab detection, malformed-save protection, backup restoration, and four mobile-sized viewports. Run `npm ci`, release-tool and weekly-automation tests, RC12, the complete Vitest suite, TypeScript/build, both npm audits, and the release manifest verifier before a persistence release.
+Relevant coverage is in `src/storage.test.ts`, `src/storageRecovery.test.ts`, `src/storageRecoveryStress.test.ts`, Bank/reward/lifecycle tests, and the isolated Chromium flow below. CI installs Chromium in its temporary runner and exercises ordinary save/reload, export/import/cancel, production/QA separation, stale-tab detection, malformed-save protection, backup restoration, and four mobile-sized viewports. Run `npm ci`, release-tool and weekly-automation tests, RC12, the complete Vitest suite, TypeScript/build, both npm audits, and the release manifest verifier before a persistence release.
+
+### Running the isolated Chromium check locally
+
+For a fresh local `dist` without `release-manifest.json`, run `npm run build` and note the `scenarios` integer printed by the prebuild generator. Use that value from the same checkout as `N`, and replace `/path/to/chromium` with your Chromium executable:
+
+```sh
+npm run test:save-recovery:browser -- --chrome "/path/to/chromium" --dist dist --expected-count N
+```
+
+If `dist` already contains a valid release manifest for that build, omit `--expected-count N`; the check uses the manifest's registry count. Use a fresh build if the manifest belongs to a different revision.
 
 To inspect a synthetic failure locally, use the deterministic `TestStorage` fixtures in `src/storageRecovery.test.ts`. Do not write test values into the normal browser profile. For a player with an unreadable save, preserve and export its raw recovery value before any intentional replacement; a restore/import should use a validated local export and the UI's explicit confirmation. See the Phase 7 report for the tested compatibility limits and release evidence.
