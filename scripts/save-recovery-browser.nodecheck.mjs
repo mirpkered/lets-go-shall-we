@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
 import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { RELEASE_MANIFEST_NAME, verifyReleaseDirectory } from './release-manifest.mjs';
 import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -165,7 +167,32 @@ async function assertNoRuntimeExceptions(page, label) {
   assert.deepEqual(page.errors, [], `${label} raised browser runtime exceptions`);
 }
 
-async function runSaveRecoveryBrowserCheck({ chrome, dist, baseUrl }) {
+async function expectedRegistryCount(dist, baseUrl, explicit) {
+  // Only pre-manifest builds may use --expected-count N from an independent registry audit.
+  let manifest;
+  if (baseUrl) {
+    // The publisher verifies this release before invoking the live check.
+    const response = await fetch(new URL(RELEASE_MANIFEST_NAME, baseUrl), { cache: 'no-store' });
+    if (response.status !== 404) {
+      assert.ok(response.ok, `Release manifest request failed: ${response.status}`);
+      manifest = await response.json();
+      assert.equal(manifest?.schema, 'lgsw.release-manifest.v1');
+    }
+  } else if (existsSync(path.join(dist, RELEASE_MANIFEST_NAME))) {
+    manifest = await verifyReleaseDirectory(dist, { requireProduction: false });
+  }
+  if (!manifest) {
+    assert.match(explicit ?? '', /^[1-9][0-9]*$/, 'Missing release manifest. For legacy builds supply --expected-count N.');
+    assert.ok(Number.isSafeInteger(Number(explicit)), 'Expected count must be a safe integer.');
+    return Number(explicit);
+  }
+  assert.ok(Number.isSafeInteger(manifest.registryCount) && manifest.registryCount > 0);
+  if (explicit !== undefined) assert.equal(explicit, String(manifest.registryCount));
+  return manifest.registryCount;
+}
+
+async function runSaveRecoveryBrowserCheck({ chrome, dist, baseUrl, expectedCount }) {
+  const registryCount = await expectedRegistryCount(dist, baseUrl, expectedCount);
   if (!chrome) throw new Error('Set CHROME_BIN to a supported Chromium executable.');
   let server;
   let root = baseUrl;
@@ -309,12 +336,12 @@ async function runSaveRecoveryBrowserCheck({ chrome, dist, baseUrl }) {
     await qa.evaluate(`document.querySelector('.qa-panel').open = true`);
     await qa.waitSelector('[data-qa-start]');
     assert.equal(await qa.evaluate(`Boolean(document.querySelector('.qa-mode-banner'))`), true);
-    const qaPicker = await qa.evaluate(`(()=>{const search=document.querySelector('[data-qa-scenario-search]');const count=document.querySelector('[data-qa-scenario-count]')?.textContent??'';const entries=document.querySelectorAll('[data-qa-picker-entry]').length;if(search){search.value='the-broken-antler';search.dispatchEvent(new Event('input',{bubbles:true}));return{searchable:true,count,entries,match:!!document.querySelector('[data-qa-start="the-broken-antler"]')}}return{searchable:false,count,entries,match:!!document.querySelector('[data-qa-start="the-broken-antler"]')}})()`);
+    const qaPicker = await qa.evaluate(`(()=>{const search=document.querySelector('[data-qa-scenario-search]');const count=document.querySelector('[data-qa-scenario-count]')?.textContent??'';const entries=document.querySelectorAll(search?'[data-qa-picker-entry]':'.qa-launches [data-qa-start]:not(.qa-risk-launches *)').length;if(search){search.value='the-broken-antler';search.dispatchEvent(new Event('input',{bubbles:true}));return{searchable:true,count,entries,match:!!document.querySelector('[data-qa-start="the-broken-antler"]')}}return{searchable:false,count,entries,match:!!document.querySelector('[data-qa-start="the-broken-antler"]')}})()`);
     assert.equal(qaPicker.match, true, 'any registered Adventure must remain available in QA, through search or the complete legacy list');
     if (qaPicker.searchable) {
-      assert.match(qaPicker.count, /907 Adventures/);
+      assert.equal(qaPicker.count, `${qaPicker.entries} of ${registryCount} matching · ${registryCount} Adventures`);
       assert.equal(qaPicker.entries <= 50, true, 'QA should render a bounded initial page');
-    } else assert.equal(qaPicker.entries, 907, 'legacy QA direct launch must retain every registered Adventure');
+    } else assert.equal(qaPicker.entries, registryCount, 'legacy QA direct launch must retain every registered Adventure');
     await qa.click('[data-qa-start="the-broken-antler"]');
     await waitFor(() => qa.evaluate(`Boolean(document.querySelector('.playing'))`), 'QA Adventure start');
     await waitFor(() => qa.evaluate(`Boolean(localStorage.getItem(${JSON.stringify(QA_KEY)}) && !document.querySelector('#save-pending-overlay'))`), 'QA initial save confirmation');
@@ -399,7 +426,7 @@ async function runSaveRecoveryBrowserCheck({ chrome, dist, baseUrl }) {
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   try {
     const args = parseArgs(process.argv.slice(2));
-    const result = await runSaveRecoveryBrowserCheck({ chrome: args.chrome ?? process.env.CHROME_BIN, dist: args.dist ?? 'dist', baseUrl: args['base-url'] });
+    const result = await runSaveRecoveryBrowserCheck({ chrome: args.chrome ?? process.env.CHROME_BIN, dist: args.dist ?? 'dist', baseUrl: args['base-url'], expectedCount: args['expected-count'] });
     console.log(JSON.stringify(result, null, 2));
   } catch (error) {
     console.error(`Save recovery browser check failed: ${error.stack ?? error.message}`);

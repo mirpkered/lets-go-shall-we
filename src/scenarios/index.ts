@@ -103,6 +103,7 @@ import { WEEKLY_NOV08_ADVENTURES } from './weeklyNov08Batch';
 import { WEEKLY_NOV15_ADVENTURES } from './weeklyNov15Batch';
 import { WEEKLY_NOV22_ADVENTURES } from './weeklyNov22Batch';
 import { WEEKLY_NOV29_ADVENTURES } from './weeklyNov29Batch';
+import { LAST_PUBLIC_BERTH } from './lastPublicBerth';
 
 export const SCENARIOS: Scenario[] = [
   BROKEN_BELL, LAST_STOP, AWW_RATS, WHATS_MINE, THE_LAST_ROOM, DEAD_MANS_HAND, BRIDGE_OUT, THE_LONG_WAY_HOME,
@@ -153,6 +154,7 @@ export const SCENARIOS: Scenario[] = [
   ...WEEKLY_NOV15_ADVENTURES,
   ...WEEKLY_NOV22_ADVENTURES,
   ...WEEKLY_NOV29_ADVENTURES,
+  LAST_PUBLIC_BERTH,
 ];
 
 const BY_ID = new Map(SCENARIOS.map((scenario) => [scenario.id, scenario]));

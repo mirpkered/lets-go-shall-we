@@ -164,7 +164,8 @@ describe('player scenario selection and QA mode', () => {
 
   it('uses authored risk metadata as the sole authority whenever present', () => {
     const declared = SCENARIOS.filter(({ diversity }) => diversity?.riskTier);
-    expect(declared).toHaveLength(764);
+    // Only the original 143 legacy Adventures rely on the fallback.
+    expect(declared).toHaveLength(SCENARIOS.length - 143);
     for (const scenario of declared) expect(scenarioRiskTier(scenario), scenario.title).toBe(scenario.diversity!.riskTier);
 
     const optionalLethal: Scenario = {
