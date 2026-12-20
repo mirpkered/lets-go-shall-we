@@ -73,7 +73,9 @@ if (startupLoad.status === 'MIGRATED' && saveStorage) {
   recoveryPanel = { kind: 'MIGRATION_PENDING', message: 'Preparing this older save safely before opening it…', raw: startupLoad.raw, backup: startupLoad.backup, priorBackup: startupLoad.priorBackup, allowFresh: false, allowRestore: false, data: startupLoad.data };
 }
 let cleanupBannerQaEntry: (() => void) | null = null;
-let screen: 'home' | 'play' | 'bank' | 'retire' | 'saves' = 'home';
+type GameScreen = 'home' | 'play' | 'bank' | 'retire';
+let screen: GameScreen | 'saves' = 'home';
+let saveToolsReturnTo: { screen: GameScreen } | null = null;
 let contentLoadPending: { scenarioId: string; action: 'start' | 'continue' | 'startup' } | null = null;
 let contentLoadError: { scenarioId: string; action: 'start' | 'continue' | 'startup'; message: string } | null = null;
 const loadedScenarios = new Map<string, Scenario>();
@@ -474,7 +476,7 @@ function shell(content: string, extra = '', style = ''): void {
   cleanupBannerQaEntry?.();
   cleanupBannerQaEntry = null;
   const qaModeBanner = qaEnabled ? '<div class="qa-mode-banner" role="status"><strong>QA MODE</strong><button type="button" data-exit-qa>Exit QA</button></div>' : '';
-  app.innerHTML = `<main class="app-shell ${extra}"${style ? ` style="${style}"` : ''}>${qaModeBanner}${content}${renderQaPanel(qaEnabled, state, SCENARIOS, ITEMS, qaSelectionMonth, counterDiagnostics())}${renderUtilityFeatures(feedbackContext(state, SCENARIOS, qaEnabled, window.innerWidth))}<footer><button class="save-tools-link" type="button" id="open-save-tools">Save &amp; Recovery</button><span>MIRPWORKS · v0.1</span><span>${pendingWrites ? 'Saving progress…' : 'Saved on this device'}</span></footer></main>`;
+  app.innerHTML = `<main class="app-shell ${extra}"${style ? ` style="${style}"` : ''}>${qaModeBanner}${content}${renderQaPanel(qaEnabled, state, SCENARIOS, ITEMS, qaSelectionMonth, counterDiagnostics())}${renderUtilityFeatures(feedbackContext(state, SCENARIOS, qaEnabled, window.innerWidth))}<footer>${screen === 'saves' ? '' : '<button class="save-tools-link" type="button" id="open-save-tools">Save &amp; Recovery</button>'}<span>MIRPWORKS · v0.1</span><span>${pendingWrites ? 'Saving progress…' : 'Saved on this device'}</span></footer></main>`;
   lastRenderedViewKey = viewKey;
   if (viewChanged || previouslyFocused?.tagName === 'H1' || rememberedFocus?.tagName === 'H1') {
       const heading = app.querySelector<HTMLElement>('h1');
@@ -492,7 +494,12 @@ function shell(content: string, extra = '', style = ''): void {
     target?.focus({ preventScroll: true });
   }
   if (!app.inert) focusAfterPersist = null;
-  document.querySelector<HTMLButtonElement>('#open-save-tools')?.addEventListener('click', () => { screen = 'saves'; render(); });
+  document.querySelector<HTMLButtonElement>('#open-save-tools')?.addEventListener('click', () => {
+    if (screen === 'saves') return;
+    saveToolsReturnTo = { screen };
+    screen = 'saves';
+    render();
+  });
   document.querySelector<HTMLButtonElement>('[data-exit-qa]')?.addEventListener('click', () => {
     window.location.replace(buildNormalModeUrl(window.location.href));
   });
@@ -649,11 +656,15 @@ function bindImportControl(): void {
     const file = picker.files?.[0];
     if (!file) { saveNotice = 'No file was selected. Your current save has not changed.'; render(); return; }
     if (file.size > 2 * 1024 * 1024) { pendingImport = null; saveNotice = 'This file is larger than the 2 MB import limit. Your current save has not changed.'; picker.value = ''; render(); return; }
+    const enteredFrom = saveToolsReturnTo;
     try {
-      const preview = parseSaveExport(await file.text(), saveKey);
+      const text = await file.text();
+      if (enteredFrom && enteredFrom !== saveToolsReturnTo) return;
+      const preview = parseSaveExport(text, saveKey);
       pendingImport = preview;
       saveNotice = '';
     } catch (error) {
+      if (enteredFrom && enteredFrom !== saveToolsReturnTo) return;
       pendingImport = null;
       saveNotice = error instanceof Error ? error.message : 'This backup could not be read. Your current save has not changed.';
     }
@@ -870,7 +881,13 @@ function renderSaveManagement(): void {
   document.querySelector('#export-save')?.addEventListener('click', () => exportCurrentSave());
   document.querySelector('#export-recovery-record')?.addEventListener('click', () => { if (rawRecord) exportRawRecoveryRecord(rawRecord); });
   document.querySelector('#restore-missing-backup')?.addEventListener('click', () => { if (restorableBackup) void restoreLocalBackup(restorableBackup, latest.status === 'MISSING' ? null : latest.raw); });
-  document.querySelector('#back-to-game')?.addEventListener('click', () => { screen = state.run?.status === 'active' ? 'home' : 'home'; saveNotice = ''; render(); });
+  document.querySelector('#back-to-game')?.addEventListener('click', () => {
+    screen = saveToolsReturnTo?.screen ?? 'home';
+    pendingImport = null;
+    saveNotice = '';
+    render();
+    document.querySelector<HTMLButtonElement>('#open-save-tools')?.focus({ preventScroll: true });
+  });
   bindImportControl();
 }
 
@@ -886,6 +903,8 @@ async function completeStartupMigration(): Promise<void> {
 }
 
 function render(): void {
+  // Import, restore, and other exits must not retain the old Save & Recovery opener.
+  if (screen !== 'saves') saveToolsReturnTo = null;
   if (qaEnabled && qaInitializationError) {
     app.innerHTML = `<main class="app-shell recovery-screen"><section class="resume-card" role="alert"><h1>QA content unavailable</h1><p>${safeText(qaInitializationError)} The normal game save was not changed.</p><button class="primary" id="retry-qa-content">Retry QA content</button></section></main>`;
     document.querySelector<HTMLButtonElement>('#retry-qa-content')?.addEventListener('click', (event) => {

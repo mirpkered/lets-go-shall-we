@@ -274,6 +274,19 @@ async function runSaveRecoveryBrowserCheck({ chrome, dist, baseUrl, expectedCoun
     await waitFor(() => initial.evaluate(`!document.querySelector('.launch-splash')`), 'reload splash completion');
     await initial.click('#continue');
     await waitFor(() => initial.evaluate(`Boolean(document.querySelector('.playing'))`), 'active Adventure resume');
+    async function assertSaveToolsRoundTrip(selector, label) {
+      const before = await initial.evaluate(`localStorage.getItem(${JSON.stringify(SAVE_KEY)})`);
+      const sceneTitle = await initial.evaluate(`document.querySelector('.scene-count')?.textContent ?? document.querySelector('h1')?.textContent ?? ''`);
+      await initial.click('#open-save-tools');
+      await initial.waitSelector('#back-to-game');
+      assert.equal(await initial.evaluate(`document.activeElement?.textContent`), 'Save & Recovery');
+      await initial.click('#back-to-game');
+      assert.equal(await initial.evaluate(`Boolean(document.querySelector(${JSON.stringify(selector)}))`), true, `Return to game must return to ${label}`);
+      assert.equal(await initial.evaluate(`document.querySelector('.scene-count')?.textContent ?? document.querySelector('h1')?.textContent ?? ''`), sceneTitle);
+      assert.equal(await initial.evaluate(`document.activeElement?.id`), 'open-save-tools', `focus returns to the opener on ${label}`);
+      assert.equal(await initial.evaluate(`localStorage.getItem(${JSON.stringify(SAVE_KEY)})`), before, `return from Save & Recovery must not write the ${label} save`);
+    }
+    await assertSaveToolsRoundTrip('.playing', 'the active scene');
     await initial.click('#inventory');
     assert.equal(await initial.evaluate(`Boolean(document.querySelector('.inventory-panel'))`), true, 'inventory must remain reachable after reload');
     await initial.click('#closeInventory');
@@ -304,11 +317,13 @@ async function runSaveRecoveryBrowserCheck({ chrome, dist, baseUrl, expectedCoun
     await initial.waitSelector('#openRewards');
     await waitFor(() => initial.evaluate(`!document.querySelector('.launch-splash')`), 'pending reward reload splash completion');
     assert.match(await initial.evaluate(`document.querySelector('.success-ending').innerText`), /Adventure complete/i);
+    await assertSaveToolsRoundTrip('#openRewards', 'the Adventure ending');
     await initial.click('#openRewards');
     await initial.waitSelector('#carry-reward');
     await waitFor(() => initial.evaluate(`!document.querySelector('#save-pending-overlay')`), 'pending reward checkpoint persistence');
     assert.deepEqual(await initial.evaluate(`JSON.parse(localStorage.getItem(${JSON.stringify(SAVE_KEY)})).run.rewardPendingItems`), ['fencingPliers']);
     assert.equal(await initial.evaluate(`JSON.parse(localStorage.getItem(${JSON.stringify(SAVE_KEY)})).bank.length`), 5);
+    await assertSaveToolsRoundTrip('#carry-reward', 'the pending Gear decision');
     results.assertions.push('synthetic pending Gear reward reload');
 
     await initial.click('#open-save-tools');
@@ -336,6 +351,14 @@ async function runSaveRecoveryBrowserCheck({ chrome, dist, baseUrl, expectedCoun
     assert.equal(await initial.evaluate(`localStorage.getItem(${JSON.stringify(SAVE_KEY)})`), beforeCancelledImport, 'cancelled import must leave primary data unchanged');
     await setFile(initial, '#save-import-file', importPath);
     await initial.waitSelector('#confirm-save-import');
+    await initial.click('#back-to-game');
+    await initial.waitSelector('#carry-reward');
+    assert.equal(await initial.evaluate(`localStorage.getItem(${JSON.stringify(SAVE_KEY)})`), beforeCancelledImport, 'leaving an unconfirmed import must not write the save');
+    await initial.click('#open-save-tools');
+    await initial.waitSelector('#export-save');
+    assert.equal(await initial.evaluate(`Boolean(document.querySelector('#confirm-save-import'))`), false, 'an abandoned import preview must not reopen');
+    await setFile(initial, '#save-import-file', importPath);
+    await initial.waitSelector('#confirm-save-import');
     await initial.evaluate('window.confirm = () => true');
     await initial.click('#confirm-save-import');
     await waitFor(() => initial.evaluate(`JSON.parse(localStorage.getItem(${JSON.stringify(SAVE_KEY)})).character.name === 'Imported synthetic traveler' && !document.querySelector('#save-pending-overlay')`), 'confirmed local backup import');
@@ -350,6 +373,13 @@ async function runSaveRecoveryBrowserCheck({ chrome, dist, baseUrl, expectedCoun
     await initial.click('#finish-rewards');
     await waitFor(() => initial.evaluate(`Boolean(document.querySelector('#begin')) && !document.querySelector('.launch-splash')`), 'reward resolution completion');
     results.assertions.push('reward placement survives reload without duplication');
+
+    await assertSaveToolsRoundTrip('#begin', 'Home');
+    await initial.click('#bank');
+    await initial.waitSelector('.bank-section');
+    await assertSaveToolsRoundTrip('.bank-section', 'Inventory & Bank');
+    await initial.click('#back');
+    results.assertions.push('Save & Recovery returns to the same scene, ending, reward decision, Home or Bank, restoring focus without writing progress');
 
     const productionBeforeQa = await initial.evaluate(`localStorage.getItem(${JSON.stringify(SAVE_KEY)})`);
     const qa = await openPage(browser.port, `${root}?qa=1`);
