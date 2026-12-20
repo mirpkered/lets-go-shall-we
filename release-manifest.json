@@ -2,11 +2,11 @@
   "schema": "lgsw.release-manifest.v1",
   "channel": "production",
   "source": {
-    "commit": "b110ffbf7c761e57f26782b6209d550ea3c5ab29",
-    "tree": "3d230ca1e5361f4d631412dad5ba742ec4365432",
+    "commit": "1231871498981ea6e897f2c53f7f93e360fd8f0a",
+    "tree": "f88e7cd0939258f3d31fc995029083c9be800ac5",
     "dirty": false
   },
-  "registryCount": 908,
+  "registryCount": 909,
   "basePath": "/lets-go-shall-we/",
   "toolchain": {
     "node": "v24.24.0",
@@ -18,14 +18,14 @@
   },
   "validation": {
     "workflowName": "LGSW Validation",
-    "runId": "50562459349",
-    "sourceSha": "b110ffbf7c761e57f26782b6209d550ea3c5ab29",
+    "runId": "50567320363",
+    "sourceSha": "1231871498981ea6e897f2c53f7f93e360fd8f0a",
     "status": "passed"
   },
   "html": {
     "path": "index.html",
     "sizeBytes": 1294,
-    "sha256": "633b6b21e6352b9cc4f340ab795740c489e42909bc0d11d82ed7e90813b52031"
+    "sha256": "94a9104a86b0a1805bb2fb3bf5e171b152983eecca49581150bf9e4cad89f190"
   },
   "assets": [
     {
@@ -36,9 +36,9 @@
     },
     {
       "kind": "javascript",
-      "path": "assets/index-BjlcVFE6.js",
-      "sizeBytes": 644271,
-      "sha256": "f21d5aee98b91d5ebcc5fc06c1b39dcf0b8415ad00c48b5f7655c43cfa9bc428",
+      "path": "assets/index-BXcoqh1r.js",
+      "sizeBytes": 644709,
+      "sha256": "b66f266031d9b30cf068d267c9a5810ffe5f4b8d1e511e886500fe99f2f21d89",
       "entry": true
     },
     {
@@ -50,9 +50,9 @@
     },
     {
       "kind": "javascript",
-      "path": "assets/qaPanel-DJosLRQF.js",
+      "path": "assets/qaPanel-CmGahV2V.js",
       "sizeBytes": 13088,
-      "sha256": "5de54d1614bef940dfd4c503df67005d4a4b185a55516f91725209c432ea1b1e"
+      "sha256": "a176d4dcb0284b1a58e57f272cf9f62ae59d8e27c66d7aed9d4b77bbbaae05b1"
     },
     {
       "kind": "asset",
@@ -302,9 +302,9 @@
     },
     {
       "kind": "scenario-data",
-      "path": "scenario-data/g-17-95f73ed610135e301817.json",
-      "sizeBytes": 210841,
-      "sha256": "95f73ed610135e3018178822e6b182e89a986021f496cb890477205b6a3fdf6e"
+      "path": "scenario-data/g-17-515f8b5bb393d820c4e8.json",
+      "sizeBytes": 217444,
+      "sha256": "515f8b5bb393d820c4e862430b7b677ba6cbdb2cec990709575913e65eacb31d"
     },
     {
       "kind": "scenario-data",
@@ -358,7 +358,7 @@
       "kind": "build-identity",
       "path": "lgsw-build-identity.json",
       "sizeBytes": 17522,
-      "sha256": "4ca54dd131795e6832e3757057a6905ebfcd892fcdb3186d932c9647b97ecfd1"
+      "sha256": "a67097dee4cab333339523865c855b4154d8f3dcbfa591e8373de8276fcd4185"
     }
   ]
 }
