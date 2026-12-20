@@ -2,8 +2,8 @@
   "schema": "lgsw.release-manifest.v1",
   "channel": "production",
   "source": {
-    "commit": "3f11a76e8485c2cc28c3734f7e1dca2954d7be27",
-    "tree": "32633e1d3f84bc02978492d2095a9999126e5102",
+    "commit": "452c38111c7f3e59b57ce6f2094ac57cb5e4d5fd",
+    "tree": "005ab69c8ba09f32a1098c9c2b4c70d1d2e22bac",
     "dirty": false
   },
   "registryCount": 910,
@@ -18,14 +18,14 @@
   },
   "validation": {
     "workflowName": "LGSW Validation",
-    "runId": "50570593440",
-    "sourceSha": "3f11a76e8485c2cc28c3734f7e1dca2954d7be27",
+    "runId": "50646075592",
+    "sourceSha": "452c38111c7f3e59b57ce6f2094ac57cb5e4d5fd",
     "status": "passed"
   },
   "html": {
     "path": "index.html",
     "sizeBytes": 1294,
-    "sha256": "43e570328bf3471d910ee4718253ee1ef85b60a591639e1a225501e28a56f411"
+    "sha256": "b131bc6f79f3f4160fa6582c25df04583c6fa880edddd0d3b14df67ec29021a3"
   },
   "assets": [
     {
@@ -33,6 +33,13 @@
       "path": "assets/contentQuality-RHSdYh00.js",
       "sizeBytes": 5496,
       "sha256": "4f1ebf37a7abd5148d4efc13100f3fdaa69ea76e980fdc2ddd995354735aa91a"
+    },
+    {
+      "kind": "javascript",
+      "path": "assets/index-BASbYuj2.js",
+      "sizeBytes": 645538,
+      "sha256": "320f3d8dd31b6c7107e751e75512e05b624ab010443afc3ca356ab200f1be199",
+      "entry": true
     },
     {
       "kind": "stylesheet",
@@ -43,16 +50,9 @@
     },
     {
       "kind": "javascript",
-      "path": "assets/index-CG0qf-J6.js",
-      "sizeBytes": 645180,
-      "sha256": "9aa025c5173c9a351249538dc55ce3c76dd0a7498c83d32c4aa46e732fd1e9ae",
-      "entry": true
-    },
-    {
-      "kind": "javascript",
-      "path": "assets/qaPanel-4Fu99_Uc.js",
+      "path": "assets/qaPanel-DXkjDOCf.js",
       "sizeBytes": 13088,
-      "sha256": "69787274bccc61aae0ea1d09af9b017cfcfec3bdd599a1f751046e7c667a42c7"
+      "sha256": "33b548cee694b7cf05ad4cefe72ef924dc9ba1b2cd25bd796b29aad565027145"
     },
     {
       "kind": "asset",
@@ -358,7 +358,7 @@
       "kind": "build-identity",
       "path": "lgsw-build-identity.json",
       "sizeBytes": 17522,
-      "sha256": "b097807c59f29feb7abc405c6fe1c50a092167619d6669e81e8c872b8e693965"
+      "sha256": "885389be45c61dc6dd3b01056498759dd8ba2afbd5f8aa8d8fa52906bebdb796"
     }
   ]
 }
