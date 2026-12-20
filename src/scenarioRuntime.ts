@@ -11,6 +11,7 @@ const groupPromises = new Map<string, Promise<Scenario[]>>();
 // Hashed public assets remain available through the browser's normal HTTP cache.
 const groupCache = new Map<string, Scenario[]>();
 const MAX_CACHED_GROUPS = 1;
+const CONTENT_REQUEST_TIMEOUT_MS = 12_000;
 const undefinedMarkerKey = '__lgswGeneratedUndefinedV1';
 
 export class ScenarioContentLoadError extends Error {
@@ -69,6 +70,33 @@ function validateGroup(payload: unknown, groupId: string): Scenario[] {
   return scenarios;
 }
 
+async function readGroupBytes(url: URL): Promise<ArrayBuffer> {
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      reject(new ScenarioContentLoadError('The connection took too long to load this Adventure. Check the connection and try again.'));
+      controller.abort();
+    }, CONTENT_REQUEST_TIMEOUT_MS);
+  });
+  const request = async () => {
+    try {
+      const response = await fetch(url, { signal: controller.signal });
+      if (!response.ok) throw new ScenarioContentLoadError('Adventure content is temporarily unavailable. Retry when the connection is available; your progress has not changed.');
+      return await response.arrayBuffer();
+    } catch (error) {
+      if (error instanceof ScenarioContentLoadError) throw error;
+      throw new ScenarioContentLoadError('Adventure content could not be reached. Check the connection and retry; your progress has not changed.');
+    }
+  };
+  try {
+    // Cover both response headers and body. Late responses cannot reach verification or the cache.
+    return await Promise.race([deadline, request()]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function loadGroup(groupId: string, baseUrl: string): Promise<Scenario[]> {
   const cached = groupCache.get(groupId);
   if (cached) {
@@ -82,15 +110,8 @@ async function loadGroup(groupId: string, baseUrl: string): Promise<Scenario[]> 
   if (!asset) throw new ScenarioContentLoadError('The selected Adventure is not available in this release. Your saved progress remains unchanged.');
 
   const loading = (async () => {
-    let response: Response;
-    try {
-      const pageUrl = globalThis.location?.href ?? 'http://localhost/';
-      response = await fetch(new URL(asset.path, new URL(baseUrl, pageUrl)));
-    } catch {
-      throw new ScenarioContentLoadError('Adventure content could not be reached. Check the connection and retry; your progress has not changed.');
-    }
-    if (!response.ok) throw new ScenarioContentLoadError('Adventure content is temporarily unavailable. Retry when the connection is available; your progress has not changed.');
-    const bytes = await response.arrayBuffer();
+    const pageUrl = globalThis.location?.href ?? 'http://localhost/';
+    const bytes = await readGroupBytes(new URL(asset.path, new URL(baseUrl, pageUrl)));
     if (bytes.byteLength !== asset.sizeBytes) throw new ScenarioContentLoadError('Adventure content did not match this release. Your progress has not changed. Retry loading.');
     try {
       const cryptoApi = globalThis.crypto;
