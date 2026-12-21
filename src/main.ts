@@ -11,7 +11,7 @@ import { getScenarioMetadata, loadAllScenarios, loadScenario, SCENARIO_INDEX } f
 import type { Scenario } from './types';
 import { attachLongPress, buildNormalModeUrl, buildQaEntryUrl, QA_BANNER_HOLD_MS } from './qaLongPress';
 import { EMPTY_SAVE, installExplicitSaveWithLock, loadSaveResult, priorBackupStorageKey, QA_SAVE_KEY, readRawRecovery, SAVE_KEY, saveGameWithLock, type BackupReadResult, type RawRecoveryRecord, type SaveLockManager, type SaveStorage } from './storage';
-import { createSaveExport, parseSaveExport, type ImportedSavePreview } from './saveBackup';
+import { createSaveExport, parseSaveExport, SAVE_EXPORT_LIMIT_BYTES, type ImportedSavePreview } from './saveBackup';
 import type { SaveData } from './types';
 import { formatGlobalTotal, normalizeCounterEndpoint, readGlobalTotal, submitGlobalCompletionWithRetry } from './completionCounter';
 import { createHomeSceneRotation, HOME_SCENE_LAST_KEY, HOME_SCENES, homeSceneIndex, QA_HOME_SCENE_LAST_KEY, type HomeScene, type HomeSceneStorage } from './homeScenes';
@@ -652,26 +652,31 @@ function exportRawRecoveryRecord(record: RawRecoveryRecord): void {
 
 function bindImportControl(): void {
   const picker = document.querySelector<HTMLInputElement>('#save-import-file');
+  let latestRead = 0;
   picker?.addEventListener('change', async () => {
+    const read = ++latestRead;
     const file = picker.files?.[0];
+    pendingImport = null;
+    // An old snapshot must not remain confirmable while its replacement is read.
+    document.querySelector('#confirm-save-import')?.closest('.save-preview')?.remove();
+    picker.value = '';
     if (!file) { saveNotice = 'No file was selected. Your current save has not changed.'; render(); return; }
-    if (file.size > 2 * 1024 * 1024) { pendingImport = null; saveNotice = 'This file is larger than the 2 MB import limit. Your current save has not changed.'; picker.value = ''; render(); return; }
-    const enteredFrom = saveToolsReturnTo;
+    if (file.size > SAVE_EXPORT_LIMIT_BYTES) { saveNotice = 'This file is larger than the 2 MB import limit. Your current save has not changed.'; render(); return; }
+    // A re-render or exit detaches this binding. A newer selection supersedes it even on the same screen.
+    const isCurrent = () => read === latestRead && picker.isConnected;
     try {
       const text = await file.text();
-      if (enteredFrom && enteredFrom !== saveToolsReturnTo) return;
-      const preview = parseSaveExport(text, saveKey);
-      pendingImport = preview;
+      if (!isCurrent()) return;
+      pendingImport = parseSaveExport(text, saveKey);
       saveNotice = '';
     } catch (error) {
-      if (enteredFrom && enteredFrom !== saveToolsReturnTo) return;
-      pendingImport = null;
+      if (!isCurrent()) return;
       saveNotice = error instanceof Error ? error.message : 'This backup could not be read. Your current save has not changed.';
     }
-    picker.value = '';
     render();
   });
   document.querySelector<HTMLButtonElement>('#cancel-save-import')?.addEventListener('click', () => {
+    latestRead++;
     pendingImport = null; saveNotice = 'Import cancelled. Your current save has not changed.'; render();
   });
   document.querySelector<HTMLButtonElement>('#confirm-save-import')?.addEventListener('click', () => { void confirmImportedSave(); });
