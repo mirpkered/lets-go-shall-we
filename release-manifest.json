@@ -2,8 +2,8 @@
   "schema": "lgsw.release-manifest.v1",
   "channel": "production",
   "source": {
-    "commit": "641dcb7fb1b4b15f8522cb71cff7da78ef64604e",
-    "tree": "f426b2de84dba0bdd71765a7d0d1886bf43b7675",
+    "commit": "7c5fae83c0de18a2853f1c4ba974e47b5a66c414",
+    "tree": "b9d77f7b733636817c4240fac2d6f347034392cb",
     "dirty": false
   },
   "registryCount": 910,
@@ -18,14 +18,14 @@
   },
   "validation": {
     "workflowName": "LGSW Validation",
-    "runId": "50652349345",
-    "sourceSha": "641dcb7fb1b4b15f8522cb71cff7da78ef64604e",
+    "runId": "50810675578",
+    "sourceSha": "7c5fae83c0de18a2853f1c4ba974e47b5a66c414",
     "status": "passed"
   },
   "html": {
     "path": "index.html",
     "sizeBytes": 1294,
-    "sha256": "af4afa6bf8cf168ca66eb13b5ca7037589881c27f2ba4ba022e0d8c66ab7bfbf"
+    "sha256": "49d6a36d2b64830cb6cce757a4fa3145ca3c92cdd47b6b7d3fdce6967fdfccc5"
   },
   "assets": [
     {
@@ -43,16 +43,16 @@
     },
     {
       "kind": "javascript",
-      "path": "assets/index-CP3zWmbH.js",
-      "sizeBytes": 645750,
-      "sha256": "e1292703bcea56a6f018ee14e548660a5d472d6dd2806d6d7c3bbbb7f978492c",
+      "path": "assets/index-kDbUqvMu.js",
+      "sizeBytes": 645870,
+      "sha256": "1a264499fd1f355d5587646d4964b210ab76c1be9ed3fa38d30335dc71194967",
       "entry": true
     },
     {
       "kind": "javascript",
-      "path": "assets/qaPanel-hUT_9NJI.js",
+      "path": "assets/qaPanel-D-FjZFwJ.js",
       "sizeBytes": 13088,
-      "sha256": "40d7ae1c8d6469842749fde95b53774cd1a3c555d29009951bd4e1191f0af389"
+      "sha256": "e0df869d388a9dc5e75795e74bbb130b63cb90b2e2a5c708f3ac89b3d20dff55"
     },
     {
       "kind": "asset",
@@ -358,7 +358,7 @@
       "kind": "build-identity",
       "path": "lgsw-build-identity.json",
       "sizeBytes": 17522,
-      "sha256": "f622846065ef75e57de6a94d1cd55d33a89e73809a70ea0abcc578179d20cb0f"
+      "sha256": "8667207453bb2b5ae653cc7ae61f90087335e15f27e98c0c4fe13a4597da17fe"
     }
   ]
 }
