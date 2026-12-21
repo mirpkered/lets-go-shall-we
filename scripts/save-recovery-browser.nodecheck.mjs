@@ -345,6 +345,62 @@ async function runSaveRecoveryBrowserCheck({ chrome, dist, baseUrl, expectedCoun
     const importPath = path.join(fixtures, 'synthetic-import.json');
     await writeFile(importPath, JSON.stringify(imported));
     const beforeCancelledImport = await initial.evaluate(`localStorage.getItem(${JSON.stringify(SAVE_KEY)})`);
+    const earlier = structuredClone(imported);
+    earlier.save.character.name = 'Earlier synthetic selection';
+    const earlierPath = path.join(fixtures, 'earlier-synthetic-import.json');
+    await writeFile(earlierPath, JSON.stringify(earlier));
+    // Use real file inputs and only control when File.text() settles.
+    await initial.evaluate(`(() => {
+      const original = File.prototype.text;
+      const reads = new Map();
+      window.testImportReads = {
+        async settle(name, fail = false) {
+          const complete = reads.get(name);
+          if (!complete) throw new Error('No pending file read for ' + name);
+          reads.delete(name);
+          await complete(fail);
+          await new Promise(resolve => setTimeout(resolve, 0));
+        },
+        restore() { File.prototype.text = original; delete window.testImportReads; }
+      };
+      File.prototype.text = function () {
+        const read = original.call(this);
+        return new Promise((resolve, reject) => reads.set(this.name, async fail => {
+          if (fail) { await read; reject(new Error('Synthetic file read failed')); }
+          else resolve(await read);
+        }));
+      };
+    })()`);
+    const settle = (filePath, fail = false) => initial.evaluate(`window.testImportReads.settle(${JSON.stringify(path.basename(filePath))}, ${fail})`);
+    const previewText = () => initial.evaluate("document.querySelector('#confirm-save-import')?.closest('.save-preview')?.textContent ?? ''");
+    try {
+      await setFile(initial, '#save-import-file', earlierPath);
+      await setFile(initial, '#save-import-file', importPath);
+      await settle(importPath);
+      assert.match(await previewText(), /Imported synthetic traveler/);
+      await settle(earlierPath);
+      assert.match(await previewText(), /Imported synthetic traveler/, 'a slow earlier read cannot replace the latest file preview');
+
+      await setFile(initial, '#save-import-file', earlierPath);
+      assert.equal(await previewText(), '', 'an old preview cannot be confirmed while its replacement loads');
+      await setFile(initial, '#save-import-file', importPath);
+      await settle(importPath);
+      await settle(earlierPath, true);
+      assert.match(await previewText(), /Imported synthetic traveler/, 'an earlier failure cannot clear the latest file preview');
+      await initial.click('#cancel-save-import');
+
+      await setFile(initial, '#save-import-file', earlierPath);
+      await initial.click('#back-to-game');
+      await initial.waitSelector('#carry-reward');
+      await initial.click('#open-save-tools');
+      await initial.waitSelector('#export-save');
+      await settle(earlierPath);
+      assert.equal(await previewText(), '', 'an abandoned read cannot surface on a reopened screen');
+      assert.equal(await initial.evaluate(`localStorage.getItem(${JSON.stringify(SAVE_KEY)})`), beforeCancelledImport, 'racing and abandoned imports cannot write the save');
+      results.assertions.push('only the newest backup selection can preview; stale successes and failures are ignored');
+    } finally {
+      await initial.evaluate('window.testImportReads.restore()');
+    }
     await setFile(initial, '#save-import-file', importPath);
     await initial.waitSelector('#confirm-save-import');
     await initial.click('#cancel-save-import');
