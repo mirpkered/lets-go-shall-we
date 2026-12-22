@@ -2,6 +2,12 @@
 
 This is an actionable project roadmap, not a transcript of every proposed idea. Status is based on the checked-in source and tests; see [Current Systems](CURRENT_SYSTEMS.md) for implementation detail. No dates or delivery promises are implied.
 
+## December 21, 2026 status
+
+**Live.** The Last Public Berth ([#37](https://github.com/mirpkered/lets-go-shall-we/pull/37)), The Orchard’s Empty Row ([#39](https://github.com/mirpkered/lets-go-shall-we/pull/39)), and The Slowest Cart Wins ([#40](https://github.com/mirpkered/lets-go-shall-we/pull/40)) brought the verified library to 910 Adventures. A stalled download now offers retry ([#41](https://github.com/mirpkered/lets-go-shall-we/pull/41)); leaving Save & Recovery returns to the prior game view when no save was replaced ([#42](https://github.com/mirpkered/lets-go-shall-we/pull/42)); backup preview follows the most recent selection ([#43](https://github.com/mirpkered/lets-go-shall-we/pull/43)).
+
+**Next verification.** Check the recovery flows during regular mobile play with a disposable traveler. Weekly health reporting requires production evidence ([#35](https://github.com/mirpkered/lets-go-shall-we/pull/35), [#36](https://github.com/mirpkered/lets-go-shall-we/pull/36)); local recovery-test instructions are in [#38](https://github.com/mirpkered/lets-go-shall-we/pull/38).
+
 ## Production and playtest workflow
 
 Development may happen on isolated Codex or review branches. In-progress or uncertain work can remain unmerged. Once work is validated and approved, the normal path is to merge it to `main`, push, deploy to the standard public site, and verify the live normal-play build. The user primarily discovers and playtests through ordinary public gameplay. Use `?qa=1` for targeted debugging and controlled reproduction—scenario selection, state inspection, reset tools, and regression checks—not as a parking area for finished approved work. A task that should not merge or deploy publicly must say so explicitly.
