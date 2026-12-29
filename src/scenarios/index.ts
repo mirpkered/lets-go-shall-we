@@ -1,3 +1,4 @@
+import { WEEKLY_PILOT_ADVENTURES } from './weeklyPilotBatch';
 import type { Scenario } from '../types';
 import { BROKEN_BELL } from './brokenBell';
 import { LAST_STOP } from './lastStop';
@@ -159,6 +160,7 @@ export const SCENARIOS: Scenario[] = [
   LAST_PUBLIC_BERTH,
   ORCHARDS_EMPTY_ROW,
   SLOWEST_CART_WINS,
+  ...WEEKLY_PILOT_ADVENTURES,
 ];
 
 const BY_ID = new Map(SCENARIOS.map((scenario) => [scenario.id, scenario]));
