@@ -2,6 +2,12 @@
 
 This is an actionable project roadmap, not a transcript of every proposed idea. Status is based on the checked-in source and tests; see [Current Systems](CURRENT_SYSTEMS.md) for implementation detail. No dates or delivery promises are implied.
 
+## December 29, 2026 status
+
+**Live: 914 Adventures.** The manually reviewed pilot batch ([#45](https://github.com/mirpkered/lets-go-shall-we/pull/45)) added four year-round Adventures: The Proof Before the Rain, What the Blue Stain Missed, The Slat Under the Landing, and The Song After the Cut. The [production publish](https://github.com/mirpkered/lets-go-shall-we/actions/runs/52541996084) was verified against the live release manifest. All four launched in isolated browser QA, and the save checks passed. Physical iPhone play was not tested for this batch.
+
+**Sunday task: planning only.** The scheduled task reviews readiness and can produce a local implementation handoff. It does not author, test, merge, or publish scenarios. The four pilots were a separate manual release, not output from the Sunday task. The schedule and its scope are unchanged.
+
 ## December 21, 2026 status
 
 **Live.** The Last Public Berth ([#37](https://github.com/mirpkered/lets-go-shall-we/pull/37)), The Orchard’s Empty Row ([#39](https://github.com/mirpkered/lets-go-shall-we/pull/39)), and The Slowest Cart Wins ([#40](https://github.com/mirpkered/lets-go-shall-we/pull/40)) brought the verified library to 910 Adventures. A stalled download now offers retry ([#41](https://github.com/mirpkered/lets-go-shall-we/pull/41)); leaving Save & Recovery returns to the prior game view when no save was replaced ([#42](https://github.com/mirpkered/lets-go-shall-we/pull/42)); backup preview follows the most recent selection ([#43](https://github.com/mirpkered/lets-go-shall-we/pull/43)).
