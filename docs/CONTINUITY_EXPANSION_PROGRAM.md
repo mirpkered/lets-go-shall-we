@@ -1,16 +1,16 @@
 # Continuity Expansion Program
 
-The first fourteen approved genre batches were a corrective Gear Expansion Program: they improved practical Gear exposure, provenance, and nonmerchant acquisition. That work remains part of the program’s history. Beginning with Genre Batch 15, content deliberately advances three co-equal continuity lanes:
+The first fourteen approved genre batches were a corrective Gear Expansion Program: they improved practical Gear exposure, provenance, and nonmerchant acquisition. That work remains part of the program’s history. Genre Batches 15–16 deliberately advanced three co-equal continuity lanes:
 
-The registry also contains an earlier, unnumbered corrective Gear-content set (`GEAR_CORRECTIVE_ADVENTURES` in `src/scenarios/index.ts`). The numbered program runs from Genre Batch 1 through Genre Batch 16; references to “17 batches” mean that unnumbered set plus the sixteen numbered batches. There is no numbered Genre Batch 17 in this release candidate.
+The registry also contains an earlier, unnumbered corrective Gear-content set (`GEAR_CORRECTIVE_ADVENTURES` in `src/scenarios/index.ts`). The numbered program runs from Genre Batch 1 through Genre Batch 16; references to “17 batches” mean that unnumbered set plus the sixteen numbered batches. There was no numbered Genre Batch 17 in the documented Batch 16 release-candidate snapshot.
 
 - Gear: practical equipment that creates options, subject to capacity and limitations.
 - Knowledge: reusable, stable facts about methods or signs, with state-aware callbacks.
 - Lore: remembered history, place, tradition, and institutional memory, recognized later without being treated as technical expertise.
 
-## Primary continuity balance rule
+## Historical numbered-program continuity balance
 
-For a planned mixed-continuity batch, aim for roughly even primary representation among Gear, Knowledge, and Lore unless the genre strongly favors one. At 24 scenarios, 8/8/8 is a useful editorial target, not a quota. Continuity opportunity is evaluated across the batch: an individual Adventure may be intentionally non-rewarding and need not touch multiple persistence lanes. Coins can be a legitimate result, but neither coins nor continuity should be forced where the fiction does not support them. Story quality takes priority over lane counts.
+For the numbered mixed-continuity program, the editorial approach was roughly even primary representation among Gear, Knowledge, and Lore unless the genre strongly favored one. At 24 scenarios, 8/8/8 is a useful editorial target, not a quota. Continuity opportunity is evaluated across the batch: an individual Adventure may be intentionally non-rewarding and need not touch multiple persistence lanes. Coins can be a legitimate result, but neither coins nor continuity should be forced where the fiction does not support them. Story quality takes priority over lane counts. For current weekly work, follow the [Roadmap’s Automatic Scenario Creation policy](ROADMAP.md#automatic-scenario-creation): choose lanes from current library gaps rather than enforcing equal thirds. This historical example does not authorize new scenario work or change the scheduler.
 
 Knowledge answers “how or what should I recognize?” Lore answers “what does this place, event, or object mean?” Do not persist an incidental observation as either. Stable Knowledge belongs in `src/knowledgeFacts.ts`; exact Lore strings remain character memory and may be required by authored narration or choices. Existing character arrays and save migration preserve both; neither is Bank property.
 
@@ -32,9 +32,9 @@ Structural authoring lessons: state which member or footing carries the load; di
 
 The local registry after Batch 15 was 835 adventures: 59 ENCOUNTER, 760 effective ADVENTURE, 16 DEEP_EXPLORATION; effective risk counts were 296 LOW, 301 MODERATE, 198 HIGH, and 40 SEVERE. Gear catalog and the 1/2/3 capacity milestones were unchanged. Selector weighting and replay rules were unchanged.
 
-## Primary continuity balance rule
+## Applying continuity balance to later mixed batches
 
-For planned mixed-continuity batches, aim for roughly even primary representation among Gear, Knowledge, and Lore unless the genre strongly favors one. With about 24 Adventures, 8/8/8 is a useful editorial target, not a quota. Assess meaningful continuity opportunities across the batch; a story may properly have no persistent reward, and no individual story must connect multiple lanes. Knowledge is a reusable method or recognition skill; Lore is persistent understanding of history, place, and meaning. Neither lane should be padded with incidental facts.
+The numbered program used roughly even primary representation among Gear, Knowledge, and Lore when appropriate to the genre. With about 24 Adventures, 8/8/8 is a useful editorial target, not a quota. Assess meaningful continuity opportunities across the batch; a story may properly have no persistent reward, and no individual story must connect multiple lanes. Knowledge is a reusable method or recognition skill; Lore is persistent understanding of history, place, and meaning. Neither lane should be padded with incidental facts. This is an editorial example, not a weekly batch requirement; the [current Roadmap policy](ROADMAP.md#automatic-scenario-creation) governs new weekly work.
 
 ## Consequence must carry weight
 
@@ -50,7 +50,7 @@ Sealed messages remain sealed unless the explicit open choice is taken. Opening 
 
 Reusable communication rules: a sender’s copy does not prove receipt; a paid telegram does not prove authority; physical signs can indicate altered seals or copied text without identifying who changed it; delay can leave a message useful; recipients retain agency; confidentiality, urgency, and accuracy can conflict without a single automatic moral answer. Use visible urgency rather than hidden timers, and state exactly which text was delivered or withheld.
 
-At the post-Batch 16 snapshot, the local registry contained 859 Adventures. The eight Knowledge-primary stories grant distinct handling/relay facts; selected Gear- and Lore-primary stories offer secondary Knowledge or Lore. Most stories touch at least two continuity lanes. At the time Batch 16 was completed, its changes were local and uncommitted; they are now included in the local release-candidate consolidation commit. Gear capacity, selector weights, and replay behavior are unchanged.
+At the post-Batch 16 snapshot, the local registry contained 859 Adventures. The eight Knowledge-primary stories grant distinct handling/relay facts; selected Gear- and Lore-primary stories offer secondary Knowledge or Lore. Most stories touch at least two continuity lanes. At the time Batch 16 was completed, its changes were local and uncommitted; the release-candidate consolidation commit later included them. Gear capacity, selector weights, and replay behavior are unchanged.
 
 Route-aware paired measurement used the real selector/engine, five policies, 60 Travelers per policy/month, and July plus October (600 starts per library, before vs after). Batch 16 was selected 1,245 times across 30,000 simulated adventure selections (4.2%); those routes completed without death. It exposed a Gear offer on 35.8% of selected batch routes, placed an existing Gear item on 12.9%, granted Knowledge on 21.5%, Lore on 9.6%, and paid 559 total coins (about 0.45 per completed batch route). No new Gear was added. These are policy/sample estimates, not selector guarantees.
 

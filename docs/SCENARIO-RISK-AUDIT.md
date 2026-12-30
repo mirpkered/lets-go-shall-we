@@ -1,14 +1,14 @@
 # Scenario Risk Audit
 
-## Current source snapshot (2026-12-01)
+## December 1, 2026 source snapshot
 
-Current effective counts are LOW 331, MODERATE 333, HIGH 203, and SEVERE 40 across 907 scenarios. The six November 8–29 additions are LOW. Historical risk snapshots below remain unchanged. See the [December 1 weekly backlog release record](WEEKLY-SCENARIO-BACKLOG-RELEASE-2026-12-01.md).
+December 1 effective counts were LOW 331, MODERATE 333, HIGH 203, and SEVERE 40 across 907 scenarios. The six November 8–29 additions are LOW. Historical risk snapshots below remain unchanged. See the [December 1 weekly backlog release record](WEEKLY-SCENARIO-BACKLOG-RELEASE-2026-12-01.md). The December 29 release reached 914 Adventures ([Roadmap](ROADMAP.md#december-29-2026-status)); this audit does not infer a new effective distribution. Use the current QA classification report to refresh it.
 
 ## Historical registry snapshot after Genre Batch 16 (2026-10-06)
 
 After Courier / Mail / Telegraph Genre Batch 16, the October 6 snapshot contained 859 scenarios. Effective risk counts were LOW 304, MODERATE 313, HIGH 202, and SEVERE 40. Selector formulas and risk weights were unchanged. Batch 16 added eight LOW, twelve MODERATE, and four HIGH stories. Its high-risk options warn about floodwater, an active rail line, a due quarry shift, or loose ravine stone; none creates authored death. The construction batch notes remain a dated snapshot in the continuity program document.
 
-Historical detailed risk audit of the original **175-adventure registry snapshot**. It is not a current full-library table. The 301-adventure counts below belong to that dated expansion snapshot. At the historical 445-adventure registry snapshot, explicit `diversity.riskTier` was authoritative for all 275 metadata-bearing scenarios; the remaining 170 older entries used the compatibility classifier pending individual migration. Its effective counts were LOW 197, MODERATE 115, HIGH 94, SEVERE 39. Current risk counts are in [Current Systems](CURRENT_SYSTEMS.md). Risk class describes authored route danger, not tone, and does not change success odds once a scenario begins.
+Historical detailed risk audit of the original **175-adventure registry snapshot**. It is not a current full-library table. The 301-adventure counts below belong to that dated expansion snapshot. At the historical 445-adventure registry snapshot, explicit `diversity.riskTier` was authoritative for all 275 metadata-bearing scenarios; the remaining 170 older entries used the compatibility classifier pending individual migration. Its effective counts were LOW 197, MODERATE 115, HIGH 94, SEVERE 39. Dated distributions and guidance for refreshing current risk counts are in [Current Systems](CURRENT_SYSTEMS.md). Risk class describes authored route danger, not tone, and does not change success odds once a scenario begins.
 
 ## Effective-risk reconciliation
 
@@ -16,7 +16,7 @@ Before reconciliation, 47 of 270 explicit risk declarations disagreed with the I
 
 Five existing scenarios had partial diversity metadata but no authored tier. Their routes were reviewed and given explicit LOW risk: *What Did You See?*, *First Snow*, *The Thaw*, *Before the Frost*, and *New Year’s Eve*. The seasonal and testimony routes are calm, nonfatal situations; the story text makes this clear. Two HIGH classifications in the frontier claims batch were also corrected to LOW: *Claim Jumpers at Sundown* has unarmed visitors, an open road, and a documentation dispute; *The Claim That Pays Too Well* has suspicious but unrealized movement in a shed, with no confrontation or authored injury/loss route. Neither is dangerous merely because the premise is suspicious. *The Halloween Dare* moved from SEVERE to HIGH: entering the unsound toll house is a genuinely dangerous optional choice, but the scenario’s safe exterior rescue and refusal routes mean survival is not the central stake. These reviews apply the route-sensitive definitions and remove the requirement for new metadata-bearing content to depend on inferred risk.
 
-The legacy fallback remains for the 170 entries with no `diversity` metadata. This is compatibility, not the authoring path. `validateScenarioMetadata` now rejects partial explicit metadata without `riskTier`. There is no save-schema migration: an active run retains its recorded risk tier, and already-recorded device risk history remains historical data. New normal starts use the reconciled tier.
+At the 445-Adventure audit baseline, the legacy fallback covered 170 entries with no `diversity` metadata. This is compatibility, not the authoring path. `validateScenarioMetadata` now rejects partial explicit metadata without `riskTier`. There is no save-schema migration: an active run retains its recorded risk tier, and already-recorded device risk history remains historical data. New normal starts use the reconciled tier.
 
 ## Selector impact
 
