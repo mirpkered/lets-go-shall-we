@@ -1,8 +1,8 @@
 # Scenario Depth & Substance Audit
 
-## Current source snapshot (2026-12-01)
+## December 1, 2026 source snapshot
 
-The current registry contains 907 scenarios: 832 ADVENTURE, 59 ENCOUNTER, and 16 DEEP_EXPLORATION. The six November 8–29 backlog additions are ADVENTURE depth. Historical 2026-10-05 and 2026-10-02 audit snapshots below remain unchanged. See the [December 1 weekly backlog release record](WEEKLY-SCENARIO-BACKLOG-RELEASE-2026-12-01.md).
+The December 1 release contained 907 scenarios: 832 ADVENTURE, 59 ENCOUNTER, and 16 DEEP_EXPLORATION. The six November 8–29 backlog additions are ADVENTURE depth. Historical 2026-10-05 and 2026-10-02 audit snapshots below remain unchanged. See the [December 1 weekly backlog release record](WEEKLY-SCENARIO-BACKLOG-RELEASE-2026-12-01.md). The December 29 release contained 914 Adventures ([Roadmap](ROADMAP.md#december-29-2026-status)); the depth breakdown above is not a recalculation for that later release. Use the current QA diversity report for a fresh classification.
 
 Internal snapshot for the library-wide retrofit pass. The QA Content Quality panel and registry tests provide route-level detail; this note records the review baseline and changes without treating lexical warnings as confirmed defects.
 
@@ -16,12 +16,12 @@ At this October 5 snapshot after Genre Batch 16, the local registry contained 85
 
 - 445 registered adventures; 1,629 ending route variants reviewed by the content-quality heuristics.
 - Intended depth classification at that 445-adventure baseline: 49 Encounter, 380 Adventure, 16 Deep Exploration.
-- The 16 Deep Exploration entries are explicit in current metadata. Compact Encounter classification reflects authorial intent and story scale, not a raw scene-count threshold. Legacy scenarios with explicitly authored `VIGNETTE` metadata classify as Encounter; legacy metadata built through the standard authoring helpers defaults to Adventure. Length is not a quality grade and does not override an explicit intended lane.
+- The 16 Deep Exploration entries were explicit in that snapshot’s metadata. Compact Encounter classification reflects authorial intent and story scale, not a raw scene-count threshold. Legacy scenarios with explicitly authored `VIGNETTE` metadata classify as Encounter; legacy metadata built through the standard authoring helpers defaults to Adventure. Length is not a quality grade and does not override an explicit intended lane.
 - The graph audit found no invalid targets, cycles, or unaccounted unreachable scenes. Seventeen retained unreachable IDs are deliberately preserved in six existing adventures for stable-scene/save compatibility, including migration entry scenes and older authored endings. Engine-routed `__death` nodes are accounted for separately. Do not remove a retained scene without checking its active-save history.
 
 ## Review warnings
 
-After narrowing the audit to avoid treating explicit walk-away/refusal routes and conclusive death endings as missing payoff, the library produces 855 warning instances across 245 adventures:
+After narrowing the audit to avoid treating explicit walk-away/refusal routes and conclusive death endings as missing payoff, the 445-Adventure audit produced 855 warning instances across 245 adventures:
 
 | Warning | Route flags |
 | --- | ---: |
